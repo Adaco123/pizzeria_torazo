@@ -4,6 +4,8 @@ import { stockApi } from '../../apis/stock.ts'
 import type { MovimientoStock, StockBebidaResumen } from '../../apis/stock.ts'
 import { useToast } from '../../toast/toast-context.ts'
 import { esAbort, formatearFecha, mensajeDeError } from '../../utils/formato.ts'
+import { useRefresco } from '../../hooks/useRefresco.ts'
+import { alCambiarElStock, avisarCambioDeStock } from '../pedidos/avisoStock.ts'
 import { BotonIcono, Acciones, Cabeza, EstadoPildora, Vacio } from '../admin/ui.tsx'
 import ui from '../admin/Ui.module.css'
 import styles from '../catalogo/Catalogo.module.css'
@@ -49,6 +51,9 @@ export function PanelStockBebidas({ esAdmin }: Props) {
   }, [version])
 
   const recargar = useCallback(() => setVersion((v) => v + 1), [])
+  // Ventas, entradas de otros y cambios de stock se ven solos.
+  useRefresco(recargar, 10_000)
+  useEffect(() => alCambiarElStock(recargar), [recargar])
 
   async function agregar(bebida: StockBebidaResumen) {
     const texto = entradas[bebida.producto_id] ?? ''
@@ -63,6 +68,7 @@ export function PanelStockBebidas({ esAdmin }: Props) {
       toast.exito(`${bebida.nombre}: +${cantidad}. Ahora hay ${mov.stock_nuevo}`)
       setEntradas((e) => ({ ...e, [bebida.producto_id]: '' }))
       recargar()
+      avisarCambioDeStock()
     } catch (e) {
       toast.error(e)
     } finally {
@@ -86,6 +92,7 @@ export function PanelStockBebidas({ esAdmin }: Props) {
       setCantidadAjuste('')
       setMotivo('')
       recargar()
+      avisarCambioDeStock()
     } catch (e) {
       toast.error(e)
     } finally {

@@ -10,6 +10,7 @@ import { useToast } from '../../toast/toast-context.ts'
 import { TIPO_ENTREGA_ID, type TipoEntregaNombre } from '../pedidos/estados.ts'
 import base from '../pedidos/Pedidos.module.css'
 import type { Catalogo } from '../pedidos/useCatalogo.ts'
+import { avisarCambioDeStock } from '../pedidos/avisoStock.ts'
 import { useCatalogo } from '../pedidos/useCatalogo.ts'
 import { FichaConfirmada } from './FichaConfirmada.tsx'
 import { MenuCaja } from './menu/MenuCaja.tsx'
@@ -259,7 +260,7 @@ function PedidoEnCurso({ estado, caja, catalogo, errorCatalogo, onCobrado, onCam
             {pedidos.some((p) => estadoDe(p) === 'listo') && <i>{pedidos.filter((p) => estadoDe(p) === 'listo').length}</i>}
           </button>
           {catalogo && (
-            <MenuCaja pedidoId={borrador.id} catalogo={catalogo} onAgregado={refrescar} />
+            <MenuCaja pedidoId={borrador.id} catalogo={catalogo} enPedido={borrador.detalles} onAgregado={refrescar} />
           )}
           {!catalogo && !errorCatalogo && <p className={base.muted}>Cargando el menú…</p>}
           {errorCatalogo && (
@@ -360,6 +361,7 @@ export function Caja({ usuarioId, turnoId, esAdmin = false, pedidos = [], onCamb
       pedidos={pedidos}
       onCobrado={(resultado) => {
         setCobrado(resultado)
+        avisarCambioDeStock()
         onCambio()
       }}
       onCambio={onCambio}

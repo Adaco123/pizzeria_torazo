@@ -10,8 +10,10 @@ import type { Ingrediente, IngredienteTamano } from '../../apis/ingredientes.ts'
 import type { Producto } from '../../apis/productos.ts'
 import type { Tamano } from '../../apis/tamanos.ts'
 import { esAbort, mensajeDeError } from '../../utils/formato.ts'
+import { useRefresco } from '../../hooks/useRefresco.ts'
+import { alCambiarElStock } from './avisoStock.ts'
 
-const REFRESCO_PRODUCTOS_MS = 30_000
+const REFRESCO_PRODUCTOS_MS = 10_000
 
 export interface Catalogo {
   categorias: Categoria[]
@@ -51,20 +53,21 @@ export function useCatalogo() {
     return () => controller.abort()
   }, [])
 
-  // Cocina puede marcar un producto como agotado mientras la caja está abierta: se refresca la
-  // lista de productos cada tanto (solo con la pestaña visible). El servidor igual lo rechaza.
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      if (document.visibilityState !== 'visible') return
-      productosApi
-        .listar()
-        .then((productos) => setCatalogo((actual) => (actual ? { ...actual, productos } : actual)))
-        .catch(() => {
-          /* se conserva la lista anterior */
-        })
-    }, REFRESCO_PRODUCTOS_MS)
-    return () => window.clearInterval(id)
-  }, [])
+  /** Vuelve a leer productos (stock, agotados) y combos ya, sin esperar el refresco. */
+  function recargarProductos(): void {
+    Promise.all([productosApi.listar(), combosApi.listar()])
+      .then(([productos, combos]) => setCatalogo((actual) => (actual ? { ...actual, productos, combos } : actual)))
+      .catch(() => {
+        /* se conserva la lista anterior */
+      })
+  }
 
-  return { catalogo, error }
+  // Otro dispositivo puede cambiar stock, agotados o precios de combos mientras la caja está abierta:
+  // se relee cada 10 s y al volver a la pestaña. El servidor igual valida al cobrar.
+  useRefresco(recargarProductos, REFRESCO_PRODUCTOS_MS)
+
+  // Si alguien registra o ajusta stock (en esta u otra pantalla abierta), se relee al instante.
+  useEffect(() => alCambiarElStock(recargarProductos), [])
+
+  return { catalogo, error, recargarProductos }
 }

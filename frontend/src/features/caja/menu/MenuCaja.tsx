@@ -1,6 +1,7 @@
 import { GlassWater, Layers, PackageOpen, Pizza, Search, X, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { pedidosApi } from '../../../apis/pedidos.ts'
+import type { DetallePedido } from '../../../apis/pedidos.ts'
 import type { Producto } from '../../../apis/productos.ts'
 import { useToast } from '../../../toast/toast-context.ts'
 import { esCategoriaBebidas, esCategoriaPizzas } from '../../pedidos/categorias.ts'
@@ -19,6 +20,8 @@ const MAS_PEDIDAS = 8
 interface Props {
   pedidoId: number
   catalogo: Catalogo
+  /** Lo que ya tiene el pedido: las bebidas ahí dentro se descuentan de lo que queda. */
+  enPedido?: DetallePedido[]
   onAgregado: () => void
 }
 
@@ -38,7 +41,7 @@ function etiquetasDeTamanos(tamanos: Catalogo['tamanos']): Map<number, string> {
   )
 }
 
-export function MenuCaja({ pedidoId, catalogo, onAgregado }: Props) {
+export function MenuCaja({ pedidoId, catalogo, enPedido = [], onAgregado }: Props) {
   const toast = useToast()
   const [pestana, setPestana] = useState<Pestana>('pizzas')
   const [consulta, setConsulta] = useState('')
@@ -63,6 +66,12 @@ export function MenuCaja({ pedidoId, catalogo, onAgregado }: Props) {
   const datos = useDatosPizzas([...pizzas, ...otros], catalogo.ingredientes)
   const etiquetas = etiquetasDeTamanos(catalogo.tamanos.toSorted((a, b) => a.id - b.id))
   const buscador = crearBuscador(consulta)
+
+  // El stock baja recién al cobrar o enviar a cocina; mientras tanto se descuenta lo que ya está en el pedido.
+  const enElPedido = new Map<number, number>()
+  for (const d of enPedido) {
+    if (d.producto_id !== null) enElPedido.set(d.producto_id, (enElPedido.get(d.producto_id) ?? 0) + d.cantidad)
+  }
 
   const pestanas: Pestana[] = [
     ...(categoriaPizzas ? (['pizzas'] as const) : []),
@@ -247,18 +256,21 @@ export function MenuCaja({ pedidoId, catalogo, onAgregado }: Props) {
         seccion(
           `Bebidas (${coincidenBebidas.length})`,
           coincidenBebidas.map((p) => {
-            const sinStock = p.stock === 0
+            const quedan = p.stock != null ? Math.max(0, p.stock - (enElPedido.get(p.id) ?? 0)) : null
+            const sinStock = quedan === 0
             return (
               <TarjetaSimple
                 key={`p${p.id}`}
                 nombre={p.nombre}
-                detalle={p.stock != null ? `Quedan ${p.stock}` : (p.descripcion ?? undefined)}
+                detalle={quedan !== null ? `Quedan ${quedan}` : (p.descripcion ?? undefined)}
                 precio={p.precio_base}
                 agotado={p.agotado || sinStock}
                 buscador={buscador}
                 reciente={reciente === `p${p.id}`}
                 onAgregar={() => {
-                  if (p.agotado || sinStock) return toast.error('Ese producto está agotado')
+                  if (p.agotado || sinStock) {
+                    return toast.error(quedan === 0 && p.stock ? 'Ya agregaste todas las unidades que quedan' : 'Ese producto está agotado')
+                  }
                   void agregarProducto(p)
                 }}
               />

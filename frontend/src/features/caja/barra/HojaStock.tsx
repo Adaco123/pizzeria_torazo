@@ -4,6 +4,8 @@ import { stockApi } from '../../../apis/stock.ts'
 import type { MovimientoStock, StockBebidaResumen } from '../../../apis/stock.ts'
 import { useToast } from '../../../toast/toast-context.ts'
 import { esAbort, mensajeDeError } from '../../../utils/formato.ts'
+import { useRefresco } from '../../../hooks/useRefresco.ts'
+import { alCambiarElStock, avisarCambioDeStock } from '../../pedidos/avisoStock.ts'
 import { horaCorta } from './hora.ts'
 import styles from './Herramientas.module.css'
 
@@ -39,6 +41,9 @@ export function HojaStock({ esAdmin }: { esAdmin: boolean }) {
   }, [version])
 
   const recargar = useCallback(() => setVersion((v) => v + 1), [])
+  // Ventas, entradas de otros y cambios de stock se ven solos.
+  useRefresco(recargar, 10_000)
+  useEffect(() => alCambiarElStock(recargar), [recargar])
   const poner = (id: number, valor: string) => setEntradas((e) => ({ ...e, [id]: valor }))
   const sumar = (id: number, n: number) => poner(id, String(Math.max(0, Number(entradas[id] || 0) + n)))
 
@@ -51,6 +56,7 @@ export function HojaStock({ esAdmin }: { esAdmin: boolean }) {
       toast.exito(`${bebida.nombre}: +${cantidad}. Ahora hay ${mov.stock_nuevo}`)
       poner(bebida.producto_id, '')
       recargar()
+      avisarCambioDeStock()
     } catch (e) {
       toast.error(e)
     } finally {
@@ -71,6 +77,7 @@ export function HojaStock({ esAdmin }: { esAdmin: boolean }) {
       setCantidadAjuste('')
       setMotivo('')
       recargar()
+      avisarCambioDeStock()
     } catch (e) {
       toast.error(e)
     } finally {

@@ -2,7 +2,7 @@ import { Eye, EyeOff, Lock, Mail, Pizza, TriangleAlert } from 'lucide-react'
 import { useState, type SubmitEvent } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { isApiError } from '../api.ts'
-import { rutaInicial } from '../routes/accesos.tsx'
+import { rolPuedeAbrir, rutaInicial } from '../routes/accesos.tsx'
 import { useAuth } from './auth-context.ts'
 import styles from './LoginPage.module.css'
 
@@ -38,7 +38,11 @@ export function LoginPage() {
 
   if (status === 'loading') return <p style={{ padding: 24 }}>Cargando…</p>
   if (status === 'authenticated') {
-    return <Navigate to={rutaOrigen(location.state) ?? rutaInicial(sesion?.rol ?? null)} replace />
+    // Solo se vuelve a la pantalla anterior si este rol puede abrirla: si alguien sale de una pantalla de
+    // administrador y entra otro usuario (cajero, mesero…), va a la suya y no a «sin acceso».
+    const rol = sesion?.rol ?? null
+    const origen = rutaOrigen(location.state)
+    return <Navigate to={origen !== null && rolPuedeAbrir(rol, origen) ? origen : rutaInicial(rol)} replace />
   }
 
   return (

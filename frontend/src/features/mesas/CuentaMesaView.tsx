@@ -19,6 +19,7 @@ import { DetalleItems } from '../pedidos/DetalleItems.tsx'
 import { EstadoBadge } from '../pedidos/EstadoBadge.tsx'
 import { estadoDe } from '../pedidos/estados.ts'
 import base from '../pedidos/Pedidos.module.css'
+import { avisarCambioDeStock } from '../pedidos/avisoStock.ts'
 import { useCatalogo } from '../pedidos/useCatalogo.ts'
 import styles from './Mesas.module.css'
 import { useCuenta } from './useMesas.ts'
@@ -131,6 +132,7 @@ export function CuentaMesaView({ cuentaId, embebido = false, enPagina = false, o
       return
     }
     await accion(() => mesasApi.enviarACocina(ronda.id), 'Ronda enviada a cocina')
+    avisarCambioDeStock()
   }
 
   async function descartar(ronda: Pedido) {
@@ -257,7 +259,7 @@ export function CuentaMesaView({ cuentaId, embebido = false, enPagina = false, o
   ) : (
     <>
       {catalogo ? (
-        <MenuCaja pedidoId={miBorrador.id} catalogo={catalogo} onAgregado={recargar} />
+        <MenuCaja pedidoId={miBorrador.id} catalogo={catalogo} enPedido={miBorrador.detalles} onAgregado={recargar} />
       ) : (
         <p className={base.muted}>Cargando el menú…</p>
       )}
@@ -483,7 +485,7 @@ export function CuentaMesaView({ cuentaId, embebido = false, enPagina = false, o
             </button>
           </div>
           {catalogo ? (
-            <MenuCaja pedidoId={miBorrador.id} catalogo={catalogo} onAgregado={recargar} />
+            <MenuCaja pedidoId={miBorrador.id} catalogo={catalogo} enPedido={miBorrador.detalles} onAgregado={recargar} />
           ) : (
             <p className={base.muted}>Cargando el menú…</p>
           )}

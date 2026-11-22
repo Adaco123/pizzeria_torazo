@@ -11,6 +11,7 @@ import { PedidosDelTurno } from '../features/turnos/PedidosDelTurno.tsx'
 import { ResumenTicket } from '../features/turnos/ResumenTicket.tsx'
 import styles from '../features/turnos/Turnos.module.css'
 import { useNombresUsuarios, useTurnos, useTurnosAbiertos } from '../features/turnos/useTurnos.ts'
+import { useRefresco } from '../hooks/useRefresco.ts'
 import { useResumenTurno } from '../features/turnos/useResumenTurno.ts'
 import base from '../features/pedidos/Pedidos.module.css'
 
@@ -26,6 +27,7 @@ export function TurnosPage() {
     historial.recargar()
     abiertos.recargar()
   }
+  useRefresco(recargar, 15_000)
   const nombres = useNombresUsuarios(esAdmin)
 
   const [resumenId, setResumenId] = useState<number | null>(null)

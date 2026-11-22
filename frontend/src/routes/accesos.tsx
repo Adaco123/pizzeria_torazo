@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import { matchPath } from 'react-router'
 import type { RolNombre } from '../apis/auth.ts'
 import { AdminPage } from '../pages/AdminPage.tsx'
 import { CatalogoPage } from '../pages/CatalogoPage.tsx'
@@ -68,6 +69,15 @@ const INICIO: Record<RolNombre, string> = {
   Cajero: '/pedidos',
   Pizzero: '/cocina',
   Mesero: '/mesas',
+}
+
+/** ¿Este rol puede abrir esa ruta? (Incluye las pantallas internas, como el detalle de un pedido.) */
+export function rolPuedeAbrir(rol: RolNombre | null, ruta: string): boolean {
+  if (!rol) return false
+  return ACCESOS.some(
+    ({ path, roles, hijas = [] }) =>
+      roles.includes(rol) && [path, ...hijas.map((h) => h.path)].some((p) => matchPath({ path: p, end: true }, ruta)),
+  )
 }
 
 /** Pantalla a la que entra cada rol después de iniciar sesión. */

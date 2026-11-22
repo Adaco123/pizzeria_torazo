@@ -6,6 +6,8 @@ import { productosApi } from '../../../apis/productos.ts'
 import type { Producto } from '../../../apis/productos.ts'
 import { useToast } from '../../../toast/toast-context.ts'
 import { esAbort, mensajeDeError } from '../../../utils/formato.ts'
+import { useRefresco } from '../../../hooks/useRefresco.ts'
+import { alCambiarElStock, avisarCambioDeStock } from '../../pedidos/avisoStock.ts'
 import styles from './Herramientas.module.css'
 
 const limpiar = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
@@ -24,6 +26,10 @@ export function HojaAgotados({ soloAvisar = false }: Props) {
   const [ocupadoId, setOcupadoId] = useState<number | null>(null)
   const [busqueda, setBusqueda] = useState('')
   const [soloAgotados, setSoloAgotados] = useState(false)
+  const [version, setVersion] = useState(0)
+  // Si otra persona marca algo agotado, la lista se actualiza sola.
+  useRefresco(() => setVersion((v) => v + 1), 10_000)
+  useEffect(() => alCambiarElStock(() => setVersion((v) => v + 1)), [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -37,13 +43,14 @@ export function HojaAgotados({ soloAvisar = false }: Props) {
         if (!esAbort(e)) setError(mensajeDeError(e))
       })
     return () => controller.abort()
-  }, [])
+  }, [version])
 
   async function alternar(producto: Producto) {
     setOcupadoId(producto.id)
     try {
       const nuevo = await productosApi.marcarAgotado(producto.id, !producto.agotado)
       setProductos((lista) => lista?.map((p) => (p.id === nuevo.id ? { ...p, agotado: nuevo.agotado } : p)) ?? null)
+      avisarCambioDeStock()
       toast.exito(nuevo.agotado ? `${producto.nombre}: agotado` : `${producto.nombre}: disponible otra vez`)
     } catch (e) {
       toast.error(e)
