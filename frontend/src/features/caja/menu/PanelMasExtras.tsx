@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, Minus, Search, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { Ingrediente } from '../../../apis/ingredientes.ts'
+import { FotoIngrediente } from '../../catalogo/FotoIngrediente.tsx'
 import { formatearMonto } from '../../../utils/formato.ts'
 import { crearBuscador, porNombre } from './buscar.ts'
 import { abreviatura, cx } from './letras.ts'
@@ -112,7 +113,11 @@ export function PanelMasExtras({
               return (
                 <div key={i.id} className={cx(styles.ec, n > 0 && styles.elegido)}>
                   <button type="button" className={styles.ea} onClick={() => onSumar(i.id)}>
-                    <i className={styles.lt}>{abreviatura(i.nombre)}</i>
+                    <FotoIngrediente
+                      ingrediente={i}
+                      className={styles.fotoExtra}
+                      vacio={<i className={styles.lt}>{abreviatura(i.nombre)}</i>}
+                    />
                     <span>
                       <b>
                         <Resaltado texto={i.nombre} buscador={buscador} />

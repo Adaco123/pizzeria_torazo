@@ -1,5 +1,6 @@
 import { Banknote, Clock, FileText, Lock, LockOpen } from 'lucide-react'
 import { useState, type SubmitEvent } from 'react'
+import { Hoja } from '../caja/Hoja.tsx'
 import { isApiError } from '../../api.ts'
 import { turnoAbiertoDeError, turnosApi } from '../../apis/turnos.ts'
 import type { Turno } from '../../apis/turnos.ts'
@@ -19,6 +20,8 @@ interface Props {
   puedeVerResumenAbierto?: boolean
   /** true en Turnos (columna izquierda fija); false = tarjeta suelta, como en Pedidos. */
   enRiel?: boolean
+  /** Si no hay turno, la ventana «Abrir turno» aparece sola al mostrarse el panel (como en Pedidos). */
+  abrirAlEntrar?: boolean
 }
 
 export function MiTurnoPanel({
@@ -28,10 +31,19 @@ export function MiTurnoPanel({
   onVerResumen,
   puedeVerResumenAbierto = false,
   enRiel = false,
+  abrirAlEntrar = false,
 }: Props) {
   const toast = useToast()
   const [monto, setMonto] = useState('')
   const [enviando, setEnviando] = useState(false)
+  // Abrir y cerrar el turno se hacen en una ventana, para que no se hagan por un toque sin querer.
+  const [ventana, setVentana] = useState<'abrir' | 'cerrar' | null>(() => (abrirAlEntrar && !turno ? 'abrir' : null))
+
+  function cerrarVentana() {
+    if (enviando) return
+    setVentana(null)
+    setMonto('')
+  }
 
   async function abrir(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -47,6 +59,7 @@ export function MiTurnoPanel({
     try {
       await turnosApi.abrir({ usuario_id: usuarioId, monto_inicio: valor })
       setMonto('')
+      setVentana(null)
       toast.exito('Turno abierto')
       onCambio()
     } catch (e) {
@@ -72,6 +85,7 @@ export function MiTurnoPanel({
     try {
       await turnosApi.cerrar(turno.id, valor)
       setMonto('')
+      setVentana(null)
       toast.exito('Turno cerrado')
       onCambio()
       onVerResumen?.(turno.id)
@@ -90,23 +104,34 @@ export function MiTurnoPanel({
           <b className={styles.miTitulo}>No tienes un turno abierto</b>
           <p className={styles.muted}>Abre un turno para poder registrar pedidos.</p>
         </div>
-        <form className={styles.formulario} onSubmit={abrir}>
-          <label className={styles.field}>
-            <span>Monto inicial en caja (Bs)</span>
-            <input
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="0.01"
-              placeholder="0.00"
-              value={monto}
-              onChange={(e) => setMonto(e.target.value)}
-            />
-          </label>
-          <button className={styles.grande} type="submit" disabled={enviando}>
-            <LockOpen size={18} aria-hidden="true" /> {enviando ? 'Abriendo…' : 'Abrir turno'}
-          </button>
-        </form>
+        <button className={styles.grande} type="button" onClick={() => setVentana('abrir')}>
+          <LockOpen size={18} aria-hidden="true" /> Abrir turno
+        </button>
+        {ventana === 'abrir' && (
+          <Hoja titulo="Abrir turno" onCerrar={cerrarVentana}>
+            <form className={styles.formulario} onSubmit={abrir}>
+              <p className={styles.muted} style={{ margin: 0 }}>
+                Cuenta el dinero con el que empiezas en la caja. Si no hay, déjalo vacío.
+              </p>
+              <label className={styles.field}>
+                <span>Monto inicial en caja (Bs)</span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  placeholder="0.00"
+                  value={monto}
+                  autoFocus
+                  onChange={(e) => setMonto(e.target.value)}
+                />
+              </label>
+              <button className={styles.grande} type="submit" disabled={enviando}>
+                <LockOpen size={18} aria-hidden="true" /> {enviando ? 'Abriendo…' : 'Abrir turno'}
+              </button>
+            </form>
+          </Hoja>
+        )}
       </aside>
     )
   }
@@ -129,29 +154,52 @@ export function MiTurnoPanel({
         </div>
       </div>
 
-      <form className={styles.formulario} onSubmit={cerrar}>
-        <label className={styles.field}>
-          <span>Monto de cierre en caja (Bs)</span>
-          <input
-            type="number"
-            inputMode="decimal"
-            min="0"
-            step="0.01"
-            placeholder="0.00"
-            value={monto}
-            onChange={(e) => setMonto(e.target.value)}
-            required
-          />
-        </label>
-        <button className={styles.grande} type="submit" disabled={enviando}>
-          <Lock size={18} aria-hidden="true" /> {enviando ? 'Cerrando…' : 'Cerrar turno'}
+      <div className={styles.formulario}>
+        <button className={styles.grande} type="button" onClick={() => setVentana('cerrar')}>
+          <Lock size={18} aria-hidden="true" /> Cerrar turno
         </button>
         {onVerResumen && puedeVerResumenAbierto && (
           <button className={`${ui.btn} ${ui.secundario} ${styles.ancho}`} type="button" onClick={() => onVerResumen(turno.id)}>
             <FileText size={16} aria-hidden="true" /> Ver resumen
           </button>
         )}
-      </form>
+      </div>
+
+      {ventana === 'cerrar' && (
+        <Hoja titulo={`Cerrar turno #${turno.id}`} onCerrar={cerrarVentana}>
+          <form className={styles.formulario} onSubmit={cerrar}>
+            <div className={styles.meta}>
+              <span>
+                <Clock size={13} aria-hidden="true" /> Desde {formatearFecha(turno.apertura)}
+              </span>
+              <span>
+                <Banknote size={13} aria-hidden="true" /> Abriste con {formatearMonto(turno.monto_inicio)}
+              </span>
+            </div>
+            <label className={styles.field}>
+              <span>Efectivo que hay en la caja (Bs)</span>
+              <input
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.01"
+                placeholder="0.00"
+                value={monto}
+                autoFocus
+                required
+                onChange={(e) => setMonto(e.target.value)}
+              />
+            </label>
+            <p className={styles.muted} style={{ margin: 0 }}>
+              Cuenta todo el efectivo, incluido el dinero con el que abriste. Después del cierre verás el cuadre. No
+              podrás vender hasta abrir otro turno.
+            </p>
+            <button className={styles.grande} type="submit" disabled={enviando}>
+              <Lock size={18} aria-hidden="true" /> {enviando ? 'Cerrando…' : 'Cerrar turno'}
+            </button>
+          </form>
+        </Hoja>
+      )}
     </aside>
   )
 }

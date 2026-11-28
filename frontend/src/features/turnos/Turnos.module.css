@@ -36,7 +36,7 @@
 /* ---------- Rejilla: riel | lista | ticket ---------- */
 .layout {
   display: grid;
-  grid-template-columns: 290px minmax(0, 1fr) 380px;
+  grid-template-columns: 290px minmax(0, 1fr);
   gap: 20px;
   align-items: start;
 }

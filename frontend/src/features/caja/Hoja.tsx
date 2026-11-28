@@ -8,11 +8,13 @@ interface Props {
   /** Ventana más ancha (para contenido con tablas o listas largas). */
   ancha?: boolean
   onCerrar: () => void
+  /** Si es false, tocar fuera de la ventana no la cierra (X y Escape sí). Por defecto, true. */
+  cerrarAlTocarFuera?: boolean
   children: ReactNode
 }
 
 /** Ventana flotante del cajero: centrada en PC, pegada abajo en celular. Se cierra con Escape. */
-export function Hoja({ titulo, ancha = false, onCerrar, children }: Props) {
+export function Hoja({ titulo, ancha = false, onCerrar, cerrarAlTocarFuera = true, children }: Props) {
   useEffect(() => {
     const alTeclear = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onCerrar()
@@ -22,7 +24,7 @@ export function Hoja({ titulo, ancha = false, onCerrar, children }: Props) {
   }, [onCerrar])
 
   return createPortal(
-    <div className={styles.fondoHoja} onClick={onCerrar}>
+    <div className={styles.fondoHoja} onClick={cerrarAlTocarFuera ? onCerrar : undefined}>
       <div
         className={ancha ? `${styles.hoja} ${styles.hojaAncha}` : styles.hoja}
         role="dialog"

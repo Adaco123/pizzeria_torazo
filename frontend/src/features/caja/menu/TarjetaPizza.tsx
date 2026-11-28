@@ -1,4 +1,5 @@
 import type { Producto } from '../../../apis/productos.ts'
+import { FotoProducto } from '../../catalogo/FotoProducto.tsx'
 import type { DatosPizza } from './useDatosPizzas.ts'
 import type { Buscador } from './buscar.ts'
 import { Resaltado } from './Resaltado.tsx'
@@ -14,7 +15,10 @@ interface Props {
   onElegir: () => void
 }
 
-/** Tarjeta compacta: nombre y qué lleva a la izquierda, los precios por tamaño al costado. */
+/**
+ * Tarjeta compacta: la foto (si tiene) y el nombre con lo que lleva a la izquierda, los precios por
+ * tamaño al costado. Sin foto, o si esta no carga, la tarjeta queda igual que siempre.
+ */
 export function TarjetaPizza({ pizza, datos, etiquetas, buscador, onElegir }: Props) {
   const lleva = datos?.ingredientes.length ? datos.ingredientes.join(', ') : (pizza.descripcion ?? '')
   const precios = datos?.precios ?? []
@@ -26,16 +30,19 @@ export function TarjetaPizza({ pizza, datos, etiquetas, buscador, onElegir }: Pr
       onClick={onElegir}
       aria-label={pizza.agotado ? `${pizza.nombre}, agotada` : pizza.nombre}
     >
-      <span className={styles.texto}>
-        <b>
-          <Resaltado texto={pizza.nombre} buscador={buscador} />
+      <span className={styles.cuerpo}>
+        <FotoProducto producto={pizza} className={styles.foto} />
+        <span className={styles.texto}>
+          <b>
+            <Resaltado texto={pizza.nombre} buscador={buscador} />
 
-        </b>
-        {lleva && (
-          <small>
-            <Resaltado texto={lleva} buscador={buscador} />
-          </small>
-        )}
+          </b>
+          {lleva && (
+            <small>
+              <Resaltado texto={lleva} buscador={buscador} />
+            </small>
+          )}
+        </span>
       </span>
       {pizza.agotado && <i className={styles.pildoraAgotada}>Agotada</i>}
       <span className={styles.precios}>

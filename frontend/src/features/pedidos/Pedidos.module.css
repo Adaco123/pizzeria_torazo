@@ -375,6 +375,21 @@
   color: var(--color-muted);
 }
 
+/* Foto del producto dentro de su tarjeta: mismo recuadro para todas, sin deformarse. */
+.productFoto {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  margin-bottom: 6px;
+  border-radius: 6px;
+  background: var(--color-surface-alt);
+}
+
+.productAgotado .productFoto {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
 /* ---------- Extras ---------- */
 .extras {
   border: 1px solid var(--color-border);
@@ -648,4 +663,35 @@
   color: var(--color-error);
   font-weight: 700;
   text-decoration: none;
+}
+
+/* Aviso «sin turno» dentro de una ventana: icono, texto y botón en columna. */
+.sinTurnoModal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.sinTurnoModal p {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.sinTurnoModal p b {
+  font-size: 16px;
+  color: var(--color-heading);
+}
+
+.sinTurnoModal p span {
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.sinTurnoModal .sinTurnoBoton {
+  align-self: stretch;
+  justify-content: center;
 }

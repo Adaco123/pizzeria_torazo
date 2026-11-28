@@ -1,9 +1,14 @@
-from flask import Blueprint, request
+from datetime import datetime, timedelta
+
+from flask import Blueprint, Response, request
 from flask_restful import Api, Resource
 from flask_jwt_extended import jwt_required
+from sqlalchemy.orm import selectinload, undefer
 
 from app.db import db
-from ..models import Categoria, Producto, ProductoTamano
+from app.util.decorador_admin import admin_required
+from .. import imagenes
+from ..models import Categoria, Producto, ProductoImagen, ProductoTamano
 from marshmallow import ValidationError
 from app.movimientos import servicio as movimientos_servicio
 from app.pedidos import servicio
@@ -113,7 +118,8 @@ class ProductosListResource(Resource):
     @jwt_required()
     def get(self):
         """List all products"""
-        productos = Producto.query.all()
+        # Una sola consulta extra para saber qué productos tienen foto (sin traer los bytes).
+        productos = Producto.query.options(selectinload(Producto.imagen)).all()
         return productos_schema.dump(productos), 200
 
     @jwt_required()
@@ -143,8 +149,8 @@ class ProductoResource(Resource):
         producto = Producto.query.get_or_404(producto_id)
         data = request.get_json()
         if isinstance(data, dict):
-            # "agotado" y "stock" solo cambian por sus propios endpoints, con control de roles
-            data = {k: v for k, v in data.items() if k not in ('agotado', 'stock')}
+            # "agotado", "stock" e "imagen_version" solo cambian por sus propios endpoints, con control de roles
+            data = {k: v for k, v in data.items() if k not in ('agotado', 'stock', 'imagen_version')}
         errors = producto_schema.validate(data, partial=True)
         if errors:
             return errors, 400
@@ -184,6 +190,63 @@ class ProductoAgotadoResource(Resource):
             return {'success': False, 'error': primer_mensaje(err.messages)}, 400
         servicio.marcar_agotado(producto, datos['agotado'])
         return producto_schema.dump(producto), 200
+
+
+class ProductoImagenResource(Resource):
+    def get(self, producto_id):
+        """Foto del producto.
+
+        Es pública a propósito: una etiqueta <img> no puede mandar el token JWT, y las
+        fotos del menú no son información sensible. Se cachea con ETag; el frontend
+        agrega ?v=<imagen_version> para ver al instante una foto recién cambiada."""
+        imagen = (
+            ProductoImagen.query
+            .options(undefer(ProductoImagen.contenido))
+            .filter_by(producto_id=producto_id)
+            .first()
+        )
+        if imagen is None:
+            return {'msg': 'Not Found error'}, 404
+
+        respuesta = Response(imagen.contenido, mimetype=imagen.tipo_mime)
+        respuesta.set_etag(str(imagen.version))
+        respuesta.cache_control.public = True
+        respuesta.cache_control.max_age = int(timedelta(hours=1).total_seconds())
+        return respuesta.make_conditional(request)
+
+    @admin_required
+    def put(self, producto_id):
+        """Sube o reemplaza la foto. multipart/form-data con el archivo en el campo "imagen"."""
+        producto = Producto.query.get_or_404(producto_id)
+
+        # Se corta antes de leer el cuerpo si ya se sabe que es enorme.
+        if request.content_length and request.content_length > imagenes.MAX_BYTES + 100_000:
+            return {'error': 'La imagen pesa más de 5 MB'}, 413
+        archivo = request.files.get('imagen')
+        if archivo is None:
+            return {'error': 'Falta el archivo en el campo "imagen"'}, 400
+
+        try:
+            contenido = imagenes.procesar(archivo.read(imagenes.MAX_BYTES + 1))
+        except imagenes.ImagenInvalida as error:
+            return {'error': str(error)}, 400
+
+        imagen = producto.imagen
+        if imagen is None:
+            imagen = ProductoImagen(producto_id=producto.id)
+        imagen.contenido = contenido
+        imagen.tipo_mime = imagenes.TIPO_MIME
+        imagen.actualizado = datetime.utcnow()
+        imagen.save()
+        return producto_schema.dump(producto), 200
+
+    @admin_required
+    def delete(self, producto_id):
+        """Quita la foto del producto. Si no tenía, no pasa nada."""
+        producto = Producto.query.get_or_404(producto_id)
+        if producto.imagen is not None:
+            producto.imagen.delete()
+        return '', 204
 
 
 class ProductosByCategoriaResource(Resource):
@@ -315,6 +378,7 @@ api.add_resource(ProductosListResource, '/api/v1.0/productos/', endpoint='produc
 api.add_resource(ProductoResource, '/api/v1.0/productos/<int:producto_id>', endpoint='producto_detail')
 api.add_resource(ProductoToggleActiveResource, '/api/v1.0/productos/<int:producto_id>/toggle-active', endpoint='producto_toggle_active')
 api.add_resource(ProductoAgotadoResource, '/api/v1.0/productos/<int:producto_id>/agotado', endpoint='producto_agotado')
+api.add_resource(ProductoImagenResource, '/api/v1.0/productos/<int:producto_id>/imagen', endpoint='producto_imagen')
 api.add_resource(ProductosByCategoriaResource, '/api/v1.0/categorias/<int:categoria_id>/productos', endpoint='productos_by_categoria')
 #pizza con tramanos
 api.add_resource(ProductoTamanosResource, '/api/v1.0/productos/<int:producto_id>/tamanos', endpoint='producto_tamanos')

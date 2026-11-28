@@ -22,6 +22,8 @@ def _id_positivo(campo):
 
 class IngredienteSchema(ma.Schema):
     id = fields.Int(dump_only=True)
+    # Cambia con cada foto nueva; None = sin foto. La foto se sube por /ingredientes/<id>/imagen.
+    imagen_version = fields.Int(dump_only=True, allow_none=True)
     nombre = fields.Str(
         required=True,
         error_messages=_mensajes('nombre'),

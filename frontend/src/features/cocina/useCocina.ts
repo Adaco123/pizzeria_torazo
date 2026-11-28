@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { combosApi } from '../../apis/combos.ts'
+import { combosApi, urlImagenCombo } from '../../apis/combos.ts'
+import { ingredientesApi, urlImagenIngrediente } from '../../apis/ingredientes.ts'
+import { productosApi, urlImagenProducto } from '../../apis/productos.ts'
 import { pedidosApi } from '../../apis/pedidos.ts'
 import { turnosApi } from '../../apis/turnos.ts'
 import type { EstadoPedidoNombre, Pedido } from '../../apis/pedidos.ts'
@@ -121,4 +123,41 @@ export function useAhora(intervaloMs = 30_000): number {
   }, [intervaloMs])
 
   return ahora
+}
+/** Direcciones de las fotos del catálogo, para que el pizzero vea qué preparar. Sin foto (o sin cargar): null. */
+export interface FotosCocina {
+  producto: (id: number | null | undefined) => string | null
+  ingrediente: (id: number | null | undefined) => string | null
+  combo: (id: number | null | undefined) => string | null
+}
+
+const SIN_FOTOS: FotosCocina = { producto: () => null, ingrediente: () => null, combo: () => null }
+
+/**
+ * Carga una sola vez las fotos de productos, ingredientes y combos. Si falla algo, esa parte queda
+ * sin fotos y la pantalla sigue funcionando con los nombres, como antes.
+ */
+export function useFotosCocina(): FotosCocina {
+  const [fotos, setFotos] = useState<FotosCocina>(SIN_FOTOS)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const opts = { signal: controller.signal }
+    const aMapa = <T extends { id: number }>(lista: T[], url: (x: T) => string | null) =>
+      new Map(lista.map((x) => [x.id, url(x)]))
+
+    Promise.all([
+      productosApi.listar(opts).then((l) => aMapa(l, urlImagenProducto), () => new Map<number, string | null>()),
+      ingredientesApi.listar(opts).then((l) => aMapa(l, urlImagenIngrediente), () => new Map<number, string | null>()),
+      combosApi.listar(opts).then((l) => aMapa(l, urlImagenCombo), () => new Map<number, string | null>()),
+    ]).then(([productos, ingredientes, combos]) => {
+      if (controller.signal.aborted) return
+      const buscar = (m: Map<number, string | null>) => (id: number | null | undefined) => (id == null ? null : (m.get(id) ?? null))
+      setFotos({ producto: buscar(productos), ingrediente: buscar(ingredientes), combo: buscar(combos) })
+    })
+
+    return () => controller.abort()
+  }, [])
+
+  return fotos
 }

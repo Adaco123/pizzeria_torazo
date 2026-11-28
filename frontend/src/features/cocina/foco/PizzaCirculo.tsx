@@ -1,12 +1,15 @@
 import { Check } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { DetallePedido } from '../../../apis/pedidos.ts'
 import { abreviatura } from '../../caja/menu/letras.ts'
+import { Foto } from '../../catalogo/Foto.tsx'
+import type { FotosCocina } from '../useCocina.ts'
 import { escalaTamano, extrasDePizza, nombreDetalle, type ExtraVisible } from '../items.ts'
 import styles from './Foco.module.css'
 
 interface Props {
   detalle: DetallePedido
+  fotos: FotosCocina
   /** Cuántas unidades de esta línea ya salieron del horno. */
   hecho: number
   /** Solo se puede marcar con el pedido en preparación. */
@@ -36,7 +39,8 @@ const textoExtra = (e: ExtraVisible) => `${e.nombre}${e.cantidad > 1 ? ` ×${e.c
  * quedan de su lado y con su color; además la leyenda de abajo los agrupa por mitad, así que el
  * cocinero nunca depende solo del color ni de pasar el mouse.
  */
-export function PizzaCirculo({ detalle, hecho, interactivo, onTocar }: Props) {
+export function PizzaCirculo({ detalle, fotos, hecho, interactivo, onTocar }: Props) {
+  const idUnico = useId().replace(/[^a-zA-Z0-9]/g, '')
   const [abierto, setAbierto] = useState<string | null>(null)
   const escala = escalaTamano(detalle.tamano_nombre)
   const radio = RADIOS[escala]
@@ -48,6 +52,13 @@ export function PizzaCirculo({ detalle, hecho, interactivo, onTocar }: Props) {
   const completa = hecho >= detalle.cantidad
   const parcial = hecho > 0 && !completa
   const nombre = esMitad ? `½ ${nombreMitad(1)} + ½ ${nombreMitad(2)}` : nombreDetalle(detalle, {})
+
+  // Fotos de la pizza: una entera, o una por mitad. Como en el selector de tamaños, cada mitad es la mitad de la foto completa de su pizza; si falta una, esa mitad se queda en color.
+  const fotoEntera = esMitad ? null : fotos.producto(detalle.producto_id)
+  const fotoMitad = (n: 1 | 2) => (esMitad ? fotos.producto(mitades.find((m) => m.mitad === n)?.producto?.id) : null)
+  const fotoM1 = fotoMitad(1)
+  const fotoM2 = fotoMitad(2)
+  const hayFoto = Boolean(fotoEntera || fotoM1 || fotoM2)
 
   const usados: Record<string, number> = {}
   const burbujas = extras.map((extra) => {
@@ -84,7 +95,38 @@ export function PizzaCirculo({ detalle, hecho, interactivo, onTocar }: Props) {
             ) : (
               <circle r={radio} className={styles.masa} />
             )}
-            {PUNTOS.map(([f, grados]) => {
+            {fotoEntera && (
+              <>
+                <clipPath id={`${idUnico}e`}>
+                  <circle r={radio} />
+                </clipPath>
+                <image href={fotoEntera} x={-radio} y={-radio} width={radio * 2} height={radio * 2} preserveAspectRatio="xMidYMid slice" clipPath={`url(#${idUnico}e)`} />
+                <circle r={radio} className={styles.aroFoto} />
+              </>
+            )}
+            {esMitad &&
+              ([1, 2] as const).map((n) => {
+                const url = n === 1 ? fotoM1 : fotoM2
+                if (!url) return null
+                const barrido = n === 1 ? 0 : 1
+                return (
+                  <g key={n}>
+                    <clipPath id={`${idUnico}m${n}`}>
+                      <path d={`M 0 ${-radio} A ${radio} ${radio} 0 0 ${barrido} 0 ${radio} Z`} />
+                    </clipPath>
+                    <image
+                      href={url}
+                      x={-radio}
+                      y={-radio}
+                      width={radio * 2}
+                      height={radio * 2}
+                      preserveAspectRatio="xMidYMid slice"
+                      clipPath={`url(#${idUnico}m${n})`}
+                    />
+                  </g>
+                )
+              })}
+            {!hayFoto && PUNTOS.map(([f, grados]) => {
               const x = f * radio * Math.cos(aRadianes(grados))
               const y = f * radio * Math.sin(aRadianes(grados))
               const clase = !esMitad ? styles.punto : x < 0 ? styles.punto1 : styles.punto2
@@ -93,7 +135,7 @@ export function PizzaCirculo({ detalle, hecho, interactivo, onTocar }: Props) {
             {esMitad && (
               <>
                 <line x1="0" y1={-radio} x2="0" y2={radio} className={styles.corte} />
-                {mitades.map((m) => (
+                {mitades.filter((m) => !(m.mitad === 1 ? fotoM1 : fotoM2)).map((m) => (
                   <text
                     key={m.id}
                     x={m.mitad === 1 ? -radio * 0.5 : radio * 0.5}
@@ -121,7 +163,7 @@ export function PizzaCirculo({ detalle, hecho, interactivo, onTocar }: Props) {
             aria-label={`${textoExtra(extra)}${extra.mitad !== null ? `, para la mitad de ${nombreMitad(extra.mitad)}` : ''}`}
             onClick={() => setAbierto(abierto === extra.id ? null : extra.id)}
           >
-            {abreviatura(extra.nombre)}
+            <Foto url={fotos.ingrediente(extra.ingredienteId)} className={styles.extraFoto} vacio={abreviatura(extra.nombre)} />
             {extra.cantidad > 1 && <i>×{extra.cantidad}</i>}
             <span className={`${styles.etiquetaExtra} ${y < 35 ? styles.etiquetaAbajo : ''}`} role="tooltip">
               {textoExtra(extra)}

@@ -107,6 +107,11 @@
   gap: 10px;
 }
 
+/* Rejilla con pizzas que tienen foto: tarjetas más anchas para que el nombre no quede apretado. */
+.rejillaAncha {
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+}
+
 .tarjeta {
   display: grid;
   position: relative;
@@ -151,6 +156,31 @@
   opacity: 0.55;
 }
 
+/* Foto + texto de las pizzas. La foto ocupa todo el alto de la tarjeta, pegada al borde izquierdo. */
+.cuerpo {
+  display: flex;
+  min-width: 0;
+}
+
+.cuerpo > .texto {
+  flex: 1;
+}
+
+.foto {
+  flex: none;
+  align-self: stretch;
+  width: 76px;
+  min-height: 64px;
+  object-fit: cover;
+  border-radius: 8px 0 0 8px;
+  background: var(--color-surface-alt);
+}
+
+.agotada .foto {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
 .pildoraAgotada {
   position: absolute;
   top: 6px;
@@ -162,6 +192,15 @@
   font-size: 11px;
   font-weight: 700;
   color: var(--color-warning);
+}
+
+/* Con foto el texto queda más angosto: la etiqueta pasa a la esquina de la foto para no tapar el nombre.
+   `:has` mira si la foto realmente se muestra (si no carga, la etiqueta queda donde siempre). */
+.tarjeta:has(.foto) .pildoraAgotada {
+  top: auto;
+  right: auto;
+  bottom: 6px;
+  left: 10px;
 }
 
 .texto {

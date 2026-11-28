@@ -10,6 +10,9 @@
   --color-primary-hover: #a50d25;
   --color-primary-soft: #fdecee;
   --color-on-primary: #ffffff;
+  /* Fondo «invertido» (oscuro en tema claro, claro en tema oscuro) para etiquetas y globos, y el texto que va encima. */
+  --color-inverse: #1f1517;
+  --color-on-inverse: #ffffff;
 
   /* Superficies */
   --color-white: #ffffff;
@@ -72,6 +75,8 @@
   --color-primary-hover: #c92a46;
   --color-primary-soft: #3a1b21;
   --color-on-primary: #ffffff;
+  --color-inverse: #f7eff0;
+  --color-on-inverse: #1d1618;
 
   --color-white: #ffffff;
   --color-bg: #141011;

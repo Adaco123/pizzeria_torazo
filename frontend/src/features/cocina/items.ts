@@ -18,6 +18,7 @@ export function nombreDetalle(detalle: DetallePedido, nombresCombos: Record<numb
 export interface ExtraVisible {
   id: string
   nombre: string
+  ingredienteId: number | null
   cantidad: number
   /** De qué mitad es el extra; null si es de la pizza entera. */
   mitad: 1 | 2 | null
@@ -26,12 +27,12 @@ export interface ExtraVisible {
 /** Los extras de una pizza, los de la pizza entera y los de cada mitad. */
 export function extrasDePizza(detalle: DetallePedido): ExtraVisible[] {
   const enteros = detalle.extras.map(
-    (e): ExtraVisible => ({ id: `e${e.id}`, nombre: e.ingrediente?.nombre ?? 'Extra', cantidad: e.cantidad, mitad: null }),
+    (e): ExtraVisible => ({ id: `e${e.id}`, nombre: e.ingrediente?.nombre ?? 'Extra', ingredienteId: e.ingrediente?.id ?? null, cantidad: e.cantidad, mitad: null }),
   )
   const deMitades = [...detalle.mitades]
     .sort((a, b) => a.mitad - b.mitad)
     .flatMap((m) =>
-      m.extras.map((e): ExtraVisible => ({ id: `m${e.id}`, nombre: e.ingrediente?.nombre ?? 'Extra', cantidad: e.cantidad, mitad: m.mitad })),
+      m.extras.map((e): ExtraVisible => ({ id: `m${e.id}`, nombre: e.ingrediente?.nombre ?? 'Extra', ingredienteId: e.ingrediente?.id ?? null, cantidad: e.cantidad, mitad: m.mitad })),
     )
   return [...enteros, ...deMitades]
 }

@@ -1,0 +1,66 @@
+.mensaje {
+  margin: 0 0 18px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--color-heading);
+}
+
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 520px) {
+  .botones {
+    flex-direction: column-reverse;
+  }
+
+  .botones button {
+    width: 100%;
+    justify-content: center;
+    min-height: 46px;
+  }
+}
+
+/* Confirmar algo que borra o anula: rojo sólido con texto blanco (se lee igual en tema claro y oscuro). */
+.rojo {
+  border-color: var(--color-error-solid);
+  background: var(--color-error-solid);
+  color: #fff;
+}
+
+.rojo:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 18px;
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.campo textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm, 10px);
+  background: var(--color-surface);
+  color: var(--color-heading);
+  font: inherit;
+  resize: vertical;
+}
+
+.campo textarea:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.rojo:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

@@ -7,8 +7,11 @@ import { useToast } from '../../../toast/toast-context.ts'
 import { esCategoriaBebidas, esCategoriaPizzas } from '../../pedidos/categorias.ts'
 import type { Catalogo } from '../../pedidos/useCatalogo.ts'
 import { crearBuscador, porNombre } from './buscar.ts'
+import { cx } from './letras.ts'
 import { SelectorPizza } from './SelectorPizza.tsx'
 import { TarjetaPizza } from './TarjetaPizza.tsx'
+import { FotoCombo } from '../../catalogo/FotoCombo.tsx'
+import { FotoProducto } from '../../catalogo/FotoProducto.tsx'
 import { TarjetaSimple } from './TarjetaSimple.tsx'
 import { leerUso, ordenarPorUso } from './usoLocal.ts'
 import { useDatosPizzas } from './useDatosPizzas.ts'
@@ -157,10 +160,11 @@ export function MenuCaja({ pedidoId, catalogo, enPedido = [], onAgregado }: Prop
     (ver('bebidas') && coincidenBebidas.length > 0) ||
     (ver('otros') && coincidenOtros.length > 0)
 
-  const seccion = (titulo: string, hijos: React.ReactNode) => (
+  // `productos`: los que muestra la sección; si alguno tiene foto, la rejilla se ensancha.
+  const seccion = (titulo: string, hijos: React.ReactNode, productos: { imagen_version?: number | null }[] = []) => (
     <>
       {(buscando || titulo.startsWith('★') || titulo.startsWith('Todas')) && <h3 className={styles.seccion}>{titulo}</h3>}
-      <div className={styles.rejilla}>{hijos}</div>
+      <div className={cx(styles.rejilla, productos.some((p) => p.imagen_version) && styles.rejillaAncha)}>{hijos}</div>
     </>
   )
 
@@ -218,7 +222,7 @@ export function MenuCaja({ pedidoId, catalogo, enPedido = [], onAgregado }: Prop
 
       {ver('pizzas') && categoriaPizzas && (
         <>
-          {populares.length > 0 && seccion('★ Más pedidas', populares.map((p) => tarjetaConTamanos(p, true)))}
+          {populares.length > 0 && seccion('★ Más pedidas', populares.map((p) => tarjetaConTamanos(p, true)), populares)}
           {restoPizzas.length > 0 &&
             seccion(
               buscando
@@ -227,6 +231,7 @@ export function MenuCaja({ pedidoId, catalogo, enPedido = [], onAgregado }: Prop
                   ? `Todas las demás · A–Z (${restoPizzas.length})`
                   : `Todas · A–Z (${restoPizzas.length})`,
               restoPizzas.map((p) => tarjetaConTamanos(p, true)),
+              restoPizzas,
             )}
         </>
       )}
@@ -240,6 +245,7 @@ export function MenuCaja({ pedidoId, catalogo, enPedido = [], onAgregado }: Prop
               key={`c${c.id}`}
               nombre={c.nombre}
               precio={c.precio}
+              foto={<FotoCombo combo={c} className={styles.foto} />}
               buscador={buscador}
               reciente={reciente === `c${c.id}`}
               onAgregar={() =>
@@ -249,6 +255,7 @@ export function MenuCaja({ pedidoId, catalogo, enPedido = [], onAgregado }: Prop
               }
             />
           )),
+          coincidenCombos,
         )}
 
       {ver('bebidas') &&
@@ -265,6 +272,7 @@ export function MenuCaja({ pedidoId, catalogo, enPedido = [], onAgregado }: Prop
                 detalle={quedan !== null ? `Quedan ${quedan}` : (p.descripcion ?? undefined)}
                 precio={p.precio_base}
                 agotado={p.agotado || sinStock}
+                foto={<FotoProducto producto={p} className={styles.foto} />}
                 buscador={buscador}
                 reciente={reciente === `p${p.id}`}
                 onAgregar={() => {
@@ -276,11 +284,12 @@ export function MenuCaja({ pedidoId, catalogo, enPedido = [], onAgregado }: Prop
               />
             )
           }),
+          coincidenBebidas,
         )}
 
       {ver('otros') &&
         coincidenOtros.length > 0 &&
-        seccion(`Otros (${coincidenOtros.length})`, coincidenOtros.map((p) => tarjetaConTamanos(p, false)))}
+        seccion(`Otros (${coincidenOtros.length})`, coincidenOtros.map((p) => tarjetaConTamanos(p, false)), coincidenOtros)}
 
       {pestanas.length > 0 && buscando && !hayResultados && (
         <p className={styles.vacio}>Nada coincide con «{consulta.trim()}».</p>

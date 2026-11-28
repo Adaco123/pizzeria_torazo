@@ -30,7 +30,39 @@ export interface ReporteVentas {
   }[]
 }
 
+export interface ResumenDia {
+  total: number
+  pedidos: number
+  ticket_promedio: number
+}
+
+export interface PanelDueno {
+  /** Hoy, AAAA-MM-DD en horario de Bolivia. */
+  fecha: string
+  hoy: ResumenDia
+  ayer: ResumenDia
+  metodos_hoy: { metodo: string; cantidad: number; total: number }[]
+  devuelto_hoy: number
+  gastos_hoy: number
+  semana: ResumenDia & { por_dia: { fecha: string; pedidos: number; total: number }[] }
+  /** Lo más vendido de la semana, por cantidad. `producto_id` es null en los combos. */
+  top_productos: {
+    producto_id: number | null
+    producto: string
+    cantidad: number
+    total: number
+    imagen_version: number | null
+  }[]
+  /** Las 24 horas del día (0-23), sumando las ventas de los últimos `dias_horas` días. */
+  por_hora: { hora: number; pedidos: number; total: number }[]
+  dias_horas: number
+}
+
 export const reportesApi = {
+  panel(opts: Opts = {}): Promise<PanelDueno> {
+    return request<PanelDueno>('/api/v1.0/reportes/panel', opts)
+  },
+
   /** Fechas AAAA-MM-DD en horario de Bolivia. */
   ventas(desde: string, hasta: string, opts: Opts = {}): Promise<ReporteVentas> {
     return request<ReporteVentas>('/api/v1.0/reportes/ventas', { query: { desde, hasta }, ...opts })

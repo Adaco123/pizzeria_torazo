@@ -1,11 +1,13 @@
 import { useState, type SubmitEvent } from 'react'
-import { productosApi } from '../../apis/productos.ts'
+import { productosApi, urlImagenProducto } from '../../apis/productos.ts'
 import type { Categoria } from '../../apis/categorias.ts'
 import type { Producto } from '../../apis/productos.ts'
 import { useToast } from '../../toast/toast-context.ts'
 import { esCategoriaPizzas } from '../pedidos/categorias.ts'
-import { parseMonto } from '../../utils/formato.ts'
+import { mensajeDeError, parseMonto } from '../../utils/formato.ts'
 import { useAccion } from './useAccion.ts'
+import { CampoFoto } from './CampoFoto.tsx'
+import { useCampoFoto } from './useCampoFoto.ts'
 import ui from '../admin/Ui.module.css'
 import styles from './Catalogo.module.css'
 
@@ -28,6 +30,21 @@ export function ProductoForm({ categorias, inicial, onGuardado, onCancelar }: Pr
   )
   const [activo, setActivo] = useState(inicial?.activo ?? true)
 
+  const foto = useCampoFoto(inicial ? urlImagenProducto(inicial) : null)
+
+  // La foto se sincroniza después de guardar el producto. Si falla, el producto ya quedó guardado:
+  // se devuelve el motivo (en vez de lanzarlo) para no dejar el formulario abierto y que un segundo
+  // «Guardar» cree un producto repetido.
+  async function sincronizarFoto(productoId: number): Promise<string | null> {
+    try {
+      if (foto.archivoNuevo) await productosApi.subirImagen(productoId, foto.archivoNuevo)
+      else if (foto.quitar) await productosApi.quitarImagen(productoId)
+      return null
+    } catch (e) {
+      return mensajeDeError(e)
+    }
+  }
+
   // Las pizzas se cobran por tamaño: su precio base no se pide.
   const categoria = categorias.find((c) => c.id === categoriaId)
   const esPizza = categoria !== undefined && esCategoriaPizzas(categoria)
@@ -48,10 +65,16 @@ export function ProductoForm({ categorias, inicial, onGuardado, onCancelar }: Pr
       activo,
       categoria_id: categoriaId,
     }
-    await ejecutar(
-      () => (inicial ? productosApi.actualizar(inicial.id, datos) : productosApi.crear(datos)),
-      inicial ? 'Producto actualizado' : `Producto «${limpio}» creado`,
-    )
+    const resultado = await ejecutar(async () => {
+      const producto = inicial
+        ? await productosApi.actualizar(inicial.id, datos)
+        : await productosApi.crear(datos)
+      return { avisoFoto: await sincronizarFoto(producto.id) }
+    }, inicial ? 'Producto actualizado' : `Producto «${limpio}» creado`)
+
+    if (resultado?.valor.avisoFoto) {
+      toast.error(`El producto se guardó, pero la foto no se pudo subir: ${resultado.valor.avisoFoto}. Vuelve a intentarlo editando el producto.`)
+    }
   }
 
   return (
@@ -91,6 +114,8 @@ export function ProductoForm({ categorias, inicial, onGuardado, onCancelar }: Pr
           <span>Descripción (opcional)</span>
           <input value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
         </label>
+
+        <CampoFoto campo={foto} nombre={nombre.trim() || 'el producto'} />
 
         <label className={styles.check}>
           <input type="checkbox" checked={activo} onChange={(e) => setActivo(e.target.checked)} />

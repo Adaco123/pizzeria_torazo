@@ -1,4 +1,4 @@
-import { request, type Opts } from '../api.ts'
+import { apiUrl, request, type Opts } from '../api.ts'
 import type { Producto } from './productos.ts'
 
 export interface Combo {
@@ -6,6 +6,13 @@ export interface Combo {
   nombre: string
   precio: number
   activo: boolean
+  /** Cambia con cada foto nueva; null = sin foto. Se usa para armar la URL (`urlImagenCombo`). */
+  imagen_version?: number | null
+}
+
+export function urlImagenCombo(combo: Pick<Combo, 'id' | 'imagen_version'>): string | null {
+  if (!combo.imagen_version) return null
+  return apiUrl(`/api/v1.0/combos/${combo.id}/imagen?v=${combo.imagen_version}`)
 }
 
 export interface ComboInput {
@@ -51,6 +58,17 @@ export const combosApi = {
 
   toggleActivo(id: number): Promise<Combo> {
     return request<Combo>(`/api/v1.0/combos/${id}/toggle-active`, { method: 'PATCH' })
+  },
+
+  // --- Foto del combo ---------------------------------------------------------
+  subirImagen(id: number, archivo: File): Promise<Combo> {
+    const formData = new FormData()
+    formData.append('imagen', archivo)
+    return request<Combo>(`/api/v1.0/combos/${id}/imagen`, { method: 'PUT', formData })
+  },
+
+  async quitarImagen(id: number): Promise<void> {
+    await request(`/api/v1.0/combos/${id}/imagen`, { method: 'DELETE' })
   },
 
   // --- Productos del combo ----------------------------------------------------

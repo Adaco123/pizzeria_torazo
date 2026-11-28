@@ -1,8 +1,10 @@
 import { Bike, Check, Printer, UtensilsCrossed } from 'lucide-react'
 import type { EstadoPedidoNombre, Pedido } from '../../../apis/pedidos.ts'
 import { estadoDe } from '../../pedidos/estados.ts'
+import { Foto } from '../../catalogo/Foto.tsx'
 import { AnilloTiempo } from '../AnilloTiempo.tsx'
 import { esPizza, nombreDetalle } from '../items.ts'
+import type { FotosCocina } from '../useCocina.ts'
 import { minutosDesde, minutosParaPromesa, progresoPedido, textoHoraPrometida, textoPromesa, textoTiempo } from '../tiempo.ts'
 import { PizzaCirculo } from './PizzaCirculo.tsx'
 import styles from './Foco.module.css'
@@ -11,6 +13,8 @@ interface Props {
   pedido: Pedido
   ahora: number
   nombresCombos: Record<number, string>
+  /** Fotos del catálogo: si faltan, se muestran solo los nombres. */
+  fotos: FotosCocina
   /** Unidades ya sacadas del horno por línea del pedido (id del detalle → cantidad). */
   hechos: Record<number, number>
   ocupado: boolean
@@ -25,7 +29,7 @@ const ACCION: Partial<Record<EstadoPedidoNombre, { siguiente: EstadoPedidoNombre
 }
 
 /** El pedido que se está trabajando, al centro: cada pizza como círculo, lo demás como botones, y la acción grande. */
-export function PedidoFoco({ pedido, ahora, nombresCombos, hechos, ocupado, onTocarDetalle, onAvanzar, onTicket }: Props) {
+export function PedidoFoco({ pedido, ahora, nombresCombos, fotos, hechos, ocupado, onTocarDetalle, onAvanzar, onTicket }: Props) {
   const estado = estadoDe(pedido)
   const accion = estado ? ACCION[estado] : undefined
   const preparando = estado === 'en_preparacion'
@@ -77,6 +81,7 @@ export function PedidoFoco({ pedido, ahora, nombresCombos, hechos, ocupado, onTo
             <PizzaCirculo
               key={detalle.id}
               detalle={detalle}
+              fotos={fotos}
               hecho={hechos[detalle.id] ?? 0}
               interactivo={preparando}
               onTocar={() => onTocarDetalle(detalle.id, detalle.cantidad)}
@@ -98,6 +103,10 @@ export function PedidoFoco({ pedido, ahora, nombresCombos, hechos, ocupado, onTo
                   aria-pressed={preparando ? hecho : undefined}
                   onClick={() => onTocarDetalle(detalle.id, detalle.cantidad)}
                 >
+                  <Foto
+                    url={detalle.combo_id !== null ? fotos.combo(detalle.combo_id) : fotos.producto(detalle.producto_id)}
+                    className={styles.otroFoto}
+                  />
                   <span className={styles.otroIcono}>{hecho ? <Check size={16} aria-hidden="true" /> : `${detalle.cantidad}×`}</span>
                   {nombreDetalle(detalle, nombresCombos)}
                   {detalle.notas && <small>Nota: {detalle.notas}</small>}

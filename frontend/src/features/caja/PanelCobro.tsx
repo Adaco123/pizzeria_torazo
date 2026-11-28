@@ -23,6 +23,8 @@ interface Props {
   /** Cuenta de una mesa: la comida ya salió a cocina, no se promete hora. */
   sinEspera?: boolean
   textoVolver?: string
+  /** Dentro de una ventana flotante: sin tarjeta propia ni encabezado (la ventana ya trae título y cerrar). */
+  enVentana?: boolean
 }
 
 function iconoDeMetodo(nombre: string): LucideIcon {
@@ -73,6 +75,7 @@ export function PanelCobro({
   onVolver,
   sinEspera = false,
   textoVolver = 'Volver al pedido',
+  enVentana = false,
 }: Props) {
   const efectivo = metodos.find((m) => esEfectivo(m))
   const otros = metodos.filter((m) => !esEfectivo(m))
@@ -110,10 +113,12 @@ export function PanelCobro({
 
   if (metodos.length === 0) {
     return (
-      <section className={styles.cobroTicket}>
-        <div className={styles.cobroCab}>
-          <b>Cobrar</b>
-        </div>
+      <section className={enVentana ? styles.cobroVentana : styles.cobroTicket}>
+        {!enVentana && (
+          <div className={styles.cobroCab}>
+            <b>Cobrar</b>
+          </div>
+        )}
         <div className={styles.cobroCuerpo}>
           <p className={base.error} role="alert">
             No hay métodos de pago configurados.
@@ -127,13 +132,15 @@ export function PanelCobro({
   }
 
   return (
-    <section className={styles.cobroTicket} aria-label="Cobro del pedido">
-      <div className={styles.cobroCab}>
-        <b>Cobrar</b>
-        <button className={`${ui.btn} ${ui.secundario}`} type="button" disabled={ocupado} onClick={onVolver}>
-          <ArrowLeft size={16} aria-hidden="true" /> {textoVolver}
-        </button>
-      </div>
+    <section className={enVentana ? styles.cobroVentana : styles.cobroTicket} aria-label="Cobro del pedido">
+      {!enVentana && (
+        <div className={styles.cobroCab}>
+          <b>Cobrar</b>
+          <button className={`${ui.btn} ${ui.secundario}`} type="button" disabled={ocupado} onClick={onVolver}>
+            <ArrowLeft size={16} aria-hidden="true" /> {textoVolver}
+          </button>
+        </div>
+      )}
       <div className={styles.cobroCuerpo}>
       <div className={styles.cobroTotal}>
         <span className={base.muted}>Total a cobrar</span>

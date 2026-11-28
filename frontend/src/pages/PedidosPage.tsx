@@ -20,6 +20,8 @@ export function PedidosPage() {
 
   const turnos = useTurnosAbiertos()
   const [resumenId, setResumenId] = useState<number | null>(null)
+  // El aviso de «sin turno» sale como ventana; si el administrador la cierra, queda el aviso en la página.
+  const [avisoTurnoCerrado, setAvisoTurnoCerrado] = useState(false)
   const { pedidos, cargando, error, recargar } = usePedidos()
   const { clientes, recargar: recargarClientes } = useClientes()
 
@@ -73,9 +75,25 @@ export function PedidosPage() {
 
       {/* Sin turno no se puede vender: el cajero lo abre aquí mismo, sin salir de la pantalla. */}
       {sinTurno && !esAdmin && sesion && (
-        <MiTurnoPanel turno={null} usuarioId={sesion.id} onCambio={turnos.recargar} />
+        <MiTurnoPanel turno={null} usuarioId={sesion.id} onCambio={turnos.recargar} abrirAlEntrar />
       )}
-      {sinTurno && esAdmin && (
+      {sinTurno && esAdmin && !avisoTurnoCerrado && (
+        <Hoja titulo="Sin turno abierto" onCerrar={() => setAvisoTurnoCerrado(true)}>
+          <div className={styles.sinTurnoModal}>
+            <span className={styles.sinTurnoIcono}>
+              <Lock size={22} aria-hidden="true" />
+            </span>
+            <p>
+              <b>Necesitas un turno abierto para registrar ventas</b>
+              <span>Ábrelo en Turnos y vuelve aquí para empezar a vender.</span>
+            </p>
+            <Link className={styles.sinTurnoBoton} to="/turnos" autoFocus>
+              Ir a Turnos <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+        </Hoja>
+      )}
+      {sinTurno && esAdmin && avisoTurnoCerrado && (
         <section className={styles.sinTurno} role="status">
           <span className={styles.sinTurnoIcono}>
             <Lock size={22} aria-hidden="true" />

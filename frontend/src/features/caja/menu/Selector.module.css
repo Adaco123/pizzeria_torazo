@@ -153,6 +153,36 @@
   stroke: var(--color-heading);
 }
 
+/* Con foto de la pizza debajo, los anillos no se rellenan: el velo de afuera lo pinta FondoPizza y el tamaño
+   elegido se marca con un borde rojo. */
+.conFoto .fuera {
+  fill-opacity: 0;
+}
+
+.conFoto .dentro {
+  fill-opacity: 0;
+  stroke: rgb(255 255 255 / 0.85);
+  stroke-width: 2;
+}
+
+.conFoto .sel {
+  fill-opacity: 0;
+  stroke: var(--color-primary);
+  stroke-width: 7;
+}
+
+.conFoto .lb.fuera,
+.conFoto .lb.dentro,
+.conFoto .lb.sel {
+  fill-opacity: 1;
+}
+
+.conFoto .lb.dentro,
+.conFoto .lb.sel {
+  stroke: rgb(0 0 0 / 0.7);
+  stroke-width: 4px;
+}
+
 .lb {
   font: 800 var(--lf, 15px) system-ui;
   text-anchor: middle;
@@ -194,6 +224,16 @@
   stroke-width: 2.5;
 }
 
+.insignia .fotoInsignia {
+  fill: var(--color-surface);
+}
+
+.insignia .anilloInsignia {
+  fill: none;
+  stroke: var(--color-surface);
+  stroke-width: 3;
+}
+
 .letra {
   font: 800 13px system-ui;
   fill: var(--color-on-primary);
@@ -202,10 +242,10 @@
 }
 
 .cantidad {
-  font: 800 10px system-ui;
-  fill: var(--color-on-primary);
-  stroke: var(--color-heading);
-  stroke-width: 3px;
+  font: 900 12px system-ui;
+  fill: var(--color-on-inverse);
+  stroke: var(--color-inverse);
+  stroke-width: 3.5px;
   paint-order: stroke;
   text-anchor: middle;
   dominant-baseline: central;
@@ -257,11 +297,54 @@
   height: clamp(20px, 7cqmin, 34px);
   margin-bottom: 1px;
   border-radius: 50%;
-  background: var(--color-text);
-  color: var(--color-on-primary);
+  background: var(--color-inverse);
+  color: var(--color-on-inverse);
   font-style: normal;
   font-size: clamp(9.5px, 2.9cqmin, 15px);
   font-weight: 800;
+}
+
+.fotoRapida {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  background: var(--color-border);
+}
+
+/* Con foto, esta llena todo el círculo y el nombre y el precio van encima, sobre una franja oscura. */
+.xb:has(> .fotoRapida) {
+  position: relative;
+  justify-content: flex-end;
+  padding-bottom: 6%;
+  overflow: hidden;
+}
+
+.xb:has(> .fotoRapida)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.82) 0, rgb(0 0 0 / 0.62) 34%, rgb(0 0 0 / 0) 60%);
+  pointer-events: none;
+}
+
+.xb:has(> .fotoRapida) b {
+  max-width: 78%;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.02;
+  overflow-wrap: anywhere;
+}
+
+.xb:has(> .fotoRapida) b,
+.xb:has(> .fotoRapida) small {
+  position: relative;
+  z-index: 1;
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
 }
 
 .xb.on .lt {
@@ -286,9 +369,9 @@
 }
 
 .overlay .xb.mas {
-  background: var(--color-heading);
-  color: var(--color-on-primary);
-  border-color: var(--color-heading);
+  background: var(--color-inverse);
+  color: var(--color-on-inverse);
+  border-color: var(--color-inverse);
 }
 
 .xb.mas small {
@@ -328,8 +411,8 @@
   height: 28px;
   border: 2px solid var(--color-surface);
   border-radius: 50%;
-  background: var(--color-heading);
-  color: var(--color-on-primary);
+  background: var(--color-inverse);
+  color: var(--color-on-inverse);
 }
 
 /* ---------- Controles de abajo ---------- */
@@ -626,6 +709,15 @@
   font-size: 10px;
 }
 
+.fotoExtra {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  object-fit: cover;
+  border-radius: 50%;
+  background: var(--color-border);
+}
+
 .ea span {
   display: flex;
   flex-direction: column;
@@ -688,8 +780,8 @@
   height: 26px;
   border: 2px solid var(--color-surface);
   border-radius: 50%;
-  background: var(--color-heading);
-  color: var(--color-on-primary);
+  background: var(--color-inverse);
+  color: var(--color-on-inverse);
 }
 
 .nada {

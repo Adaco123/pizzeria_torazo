@@ -1,4 +1,4 @@
-import { request, type Opts } from '../api.ts'
+import { apiUrl, request, type Opts } from '../api.ts'
 import type { Categoria } from './categorias.ts'
 import type { Ingrediente } from './ingredientes.ts'
 import type { Tamano } from './tamanos.ts'
@@ -13,8 +13,19 @@ export interface Producto {
   agotado: boolean
   /** Unidades disponibles. Solo las bebidas llevan stock; null = nunca se cargó. */
   stock?: number | null
+  /** Cambia con cada foto nueva; null = sin foto. Se usa para armar la URL (`urlImagenProducto`). */
+  imagen_version?: number | null
   categoria_id: number
   categoria?: Categoria
+}
+
+/**
+ * URL de la foto de un producto, o null si no tiene. La ruta es pública (un `<img>` no puede
+ * mandar el token); `v` hace que el navegador pida de nuevo la foto cuando esta cambia.
+ */
+export function urlImagenProducto(producto: Pick<Producto, 'id' | 'imagen_version'>): string | null {
+  if (!producto.imagen_version) return null
+  return apiUrl(`/api/v1.0/productos/${producto.id}/imagen?v=${producto.imagen_version}`)
 }
 
 export interface ProductoInput {
@@ -73,6 +84,18 @@ export const productosApi = {
   /** Cocina, caja y administrador pueden marcar un producto como agotado (o volverlo a habilitar). */
   marcarAgotado(id: number, agotado: boolean): Promise<Producto> {
     return request<Producto>(`/api/v1.0/productos/${id}/agotado`, { method: 'PATCH', body: { agotado } })
+  },
+
+  // --- Foto del producto (solo administrador) -------------------------------
+  /** Sube o reemplaza la foto. El servidor la reduce y la guarda en la base de datos. */
+  subirImagen(id: number, archivo: File): Promise<Producto> {
+    const formData = new FormData()
+    formData.append('imagen', archivo)
+    return request<Producto>(`/api/v1.0/productos/${id}/imagen`, { method: 'PUT', formData })
+  },
+
+  async quitarImagen(id: number): Promise<void> {
+    await request(`/api/v1.0/productos/${id}/imagen`, { method: 'DELETE' })
   },
 
   // --- Tamaños y precios del producto ---------------------------------------

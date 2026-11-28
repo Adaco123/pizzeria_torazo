@@ -13,6 +13,7 @@ import { formatearFecha, formatearMonto, parseMonto } from '../../utils/formato.
 import ui from '../admin/Ui.module.css'
 import { Acciones, BotonIcono, Cabeza } from '../admin/ui.tsx'
 import { MenuCaja } from '../caja/menu/MenuCaja.tsx'
+import { Hoja } from '../caja/Hoja.tsx'
 import { PanelCobro } from '../caja/PanelCobro.tsx'
 import { redondear } from '../cobro/facturacion.ts'
 import { DetalleItems } from '../pedidos/DetalleItems.tsx'
@@ -23,6 +24,7 @@ import { avisarCambioDeStock } from '../pedidos/avisoStock.ts'
 import { useCatalogo } from '../pedidos/useCatalogo.ts'
 import styles from './Mesas.module.css'
 import { useCuenta } from './useMesas.ts'
+import { confirmar, pedirTexto } from '../../confirmar/confirmar.ts'
 
 interface DescuentoForm {
   tipo: TipoDescuento
@@ -70,6 +72,8 @@ export function CuentaMesaView({ cuentaId, embebido = false, enPagina = false, o
   const [metodos, setMetodos] = useState<MetodoPago[]>([])
   const [form, setForm] = useState<DescuentoForm>(SIN_DESCUENTO)
   const [vista, setVista] = useState<'pedir' | 'cuenta'>('pedir')
+  // En la vista de escritorio, el menú para agregar productos se abre en una ventana.
+  const [agregando, setAgregando] = useState(false)
 
   const puedeCobrar = hasRole('Cajero', 'Administrador')
   const esAdmin = hasRole('Administrador')
@@ -136,7 +140,7 @@ export function CuentaMesaView({ cuentaId, embebido = false, enPagina = false, o
   }
 
   async function descartar(ronda: Pedido) {
-    if (!window.confirm('¿Descartar esta ronda sin enviar?')) return
+    if (!await confirmar({ mensaje: '¿Descartar esta ronda sin enviar?', titulo: 'Descartar ronda', confirmar: 'Descartar' })) return
     await accion(() => pedidosApi.eliminar(ronda.id), 'Ronda descartada')
   }
 
@@ -145,13 +149,17 @@ export function CuentaMesaView({ cuentaId, embebido = false, enPagina = false, o
   }
 
   async function cancelar(ronda: Pedido) {
-    const escrito = window.prompt('Motivo de la cancelación (la ronda sale de la cuenta):')
+    const escrito = await pedirTexto({
+      titulo: 'Cancelar ronda',
+      mensaje: 'La ronda sale de la cuenta.',
+      etiqueta: 'Motivo de la cancelación',
+      ejemplo: 'Ej. se equivocaron de pizza',
+      minimo: 3,
+      confirmar: 'Cancelar ronda',
+      cancelar: 'No cancelar',
+    })
     if (escrito === null) return
-    if (escrito.trim().length < 3) {
-      toast.error('Escribe el motivo de la cancelación')
-      return
-    }
-    await accion(() => pedidosApi.cambiarEstado(ronda.id, 'cancelado', escrito.trim()), 'Ronda cancelada')
+    await accion(() => pedidosApi.cambiarEstado(ronda.id, 'cancelado', escrito), 'Ronda cancelada')
   }
 
   async function pedirCuenta() {
@@ -163,7 +171,7 @@ export function CuentaMesaView({ cuentaId, embebido = false, enPagina = false, o
   }
 
   async function anular() {
-    if (!window.confirm('¿Cerrar esta mesa sin cobrar? Solo si nadie consumió.')) return
+    if (!await confirmar({ mensaje: '¿Cerrar esta mesa sin cobrar? Solo si nadie consumió.', titulo: 'Cerrar sin cobrar', confirmar: 'Cerrar mesa' })) return
     setOcupado(true)
     try {
       await mesasApi.anular((cuenta as CuentaMesa).id)
@@ -218,32 +226,6 @@ export function CuentaMesaView({ cuentaId, embebido = false, enPagina = false, o
         <p className={base.muted}>
           Esta cuenta está {cuenta.estado === 'cobrada' ? 'cobrada' : 'cerrada sin consumo'}.
         </p>
-      </section>
-    )
-  }
-
-  if (cobrando) {
-    return (
-      <section className={base.page}>
-        <Encabezado>Cobrar mesa {cuenta.mesa_numero}</Encabezado>
-        <p className={base.muted}>
-          Cuenta {formatearMonto(cuenta.total)}
-          {descuento > 0 && ` − descuento ${formatearMonto(descuento)}`}
-        </p>
-        {metodos.length === 0 ? (
-          <p className={base.muted}>Cargando métodos de pago…</p>
-        ) : (
-        <PanelCobro
-          total={totalACobrar}
-          metodos={metodos}
-          ocupado={ocupado}
-          tipo="Local"
-          sinEspera
-          textoVolver="Volver a la cuenta"
-          onConfirmar={(pagos) => void confirmarCobro(pagos)}
-          onVolver={() => setCobrando(false)}
-        />
-        )}
       </section>
     )
   }
@@ -484,10 +466,21 @@ export function CuentaMesaView({ cuentaId, embebido = false, enPagina = false, o
               <Trash2 size={16} aria-hidden="true" /> Descartar
             </button>
           </div>
-          {catalogo ? (
-            <MenuCaja pedidoId={miBorrador.id} catalogo={catalogo} enPedido={miBorrador.detalles} onAgregado={recargar} />
-          ) : (
-            <p className={base.muted}>Cargando el menú…</p>
+          <button className={`${ui.btn} ${ui.primario}`} type="button" disabled={!catalogo} onClick={() => setAgregando(true)}>
+            <Plus size={16} aria-hidden="true" /> {catalogo ? 'Agregar productos' : 'Cargando el menú…'}
+          </button>
+          {agregando && catalogo && (
+            <Hoja titulo={`Agregar a la mesa ${cuenta.mesa_numero}`} ancha onCerrar={() => setAgregando(false)}>
+              <MenuCaja pedidoId={miBorrador.id} catalogo={catalogo} enPedido={miBorrador.detalles} onAgregado={recargar} />
+              <button
+                className={`${ui.btn} ${ui.primario}`}
+                type="button"
+                style={{ width: '100%', marginTop: 12 }}
+                onClick={() => setAgregando(false)}
+              >
+                Listo · {itemsBorrador} {itemsBorrador === 1 ? 'producto' : 'productos'} en la ronda
+              </button>
+            </Hoja>
           )}
         </>
       )}
@@ -537,6 +530,29 @@ export function CuentaMesaView({ cuentaId, embebido = false, enPagina = false, o
             </>
           )}
         </div>
+      )}
+
+      {cobrando && (
+        <Hoja titulo={`Cobrar mesa ${cuenta.mesa_numero}`} onCerrar={() => !ocupado && setCobrando(false)}>
+          <p className={base.muted} style={{ margin: '0 0 12px' }}>
+            Cuenta {formatearMonto(cuenta.total)}
+            {descuento > 0 && ` − descuento ${formatearMonto(descuento)}`}
+          </p>
+          {metodos.length === 0 ? (
+            <p className={base.muted}>Cargando métodos de pago…</p>
+          ) : (
+            <PanelCobro
+              enVentana
+              total={totalACobrar}
+              metodos={metodos}
+              ocupado={ocupado}
+              tipo="Local"
+              sinEspera
+              onConfirmar={(pagos) => void confirmarCobro(pagos)}
+              onVolver={() => setCobrando(false)}
+            />
+          )}
+        </Hoja>
       )}
     </section>
   )

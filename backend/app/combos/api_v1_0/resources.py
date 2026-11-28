@@ -1,9 +1,14 @@
-from flask import Blueprint, request
+from datetime import datetime, timedelta
+
+from flask import Blueprint, Response, request
 from flask_restful import Api, Resource
 from flask_jwt_extended import jwt_required
 from marshmallow import ValidationError
+from sqlalchemy.orm import selectinload, undefer
 
-from ..models import Combo, ComboProducto
+from app.productos import imagenes
+from app.util.decorador_admin import admin_required
+from ..models import Combo, ComboImagen, ComboProducto
 from .schemas import (
     ComboSchema, ComboUpdateSchema,
     ComboProductoSchema, ComboProductoUpdateSchema,
@@ -32,7 +37,8 @@ class CombosListResource(Resource):
     @jwt_required()
     def get(self):
         """List all combos"""
-        combos = Combo.query.all()
+        # Una sola consulta extra para saber qué combos tienen foto (sin traer los bytes).
+        combos = Combo.query.options(selectinload(Combo.imagen)).all()
         return combos_schema.dump(combos), 200
 
     @jwt_required()
@@ -73,6 +79,63 @@ class ComboResource(Resource):
         """Delete a combo"""
         combo = Combo.query.get_or_404(combo_id)
         combo.delete()
+        return '', 204
+
+
+class ComboImagenResource(Resource):
+    def get(self, combo_id):
+        """Foto del combo.
+
+        Pública a propósito, igual que la de productos e ingredientes: una etiqueta <img> no puede
+        mandar el token JWT y estas fotos no son información sensible. Se cachea con ETag; el
+        frontend agrega ?v=<imagen_version> para ver al instante una foto recién cambiada."""
+        imagen = (
+            ComboImagen.query
+            .options(undefer(ComboImagen.contenido))
+            .filter_by(combo_id=combo_id)
+            .first()
+        )
+        if imagen is None:
+            return {'msg': 'Not Found error'}, 404
+
+        respuesta = Response(imagen.contenido, mimetype=imagen.tipo_mime)
+        respuesta.set_etag(str(imagen.version))
+        respuesta.cache_control.public = True
+        respuesta.cache_control.max_age = int(timedelta(hours=1).total_seconds())
+        return respuesta.make_conditional(request)
+
+    @admin_required
+    def put(self, combo_id):
+        """Sube o reemplaza la foto. multipart/form-data con el archivo en el campo "imagen"."""
+        combo = Combo.query.get_or_404(combo_id)
+
+        # Se corta antes de leer el cuerpo si ya se sabe que es enorme.
+        if request.content_length and request.content_length > imagenes.MAX_BYTES + 100_000:
+            return {'error': 'La imagen pesa más de 5 MB'}, 413
+        archivo = request.files.get('imagen')
+        if archivo is None:
+            return {'error': 'Falta el archivo en el campo "imagen"'}, 400
+
+        try:
+            contenido = imagenes.procesar(archivo.read(imagenes.MAX_BYTES + 1))
+        except imagenes.ImagenInvalida as error:
+            return {'error': str(error)}, 400
+
+        imagen = combo.imagen
+        if imagen is None:
+            imagen = ComboImagen(combo_id=combo.id)
+        imagen.contenido = contenido
+        imagen.tipo_mime = imagenes.TIPO_MIME
+        imagen.actualizado = datetime.utcnow()
+        imagen.save()
+        return combo_schema.dump(combo), 200
+
+    @admin_required
+    def delete(self, combo_id):
+        """Quita la foto del combo. Si no tenía, no pasa nada."""
+        combo = Combo.query.get_or_404(combo_id)
+        if combo.imagen is not None:
+            combo.imagen.delete()
         return '', 204
 
 
@@ -132,6 +195,7 @@ class ComboProductoResource(Resource):
 
 api.add_resource(CombosListResource, '/api/v1.0/combos/', endpoint='combos_list')
 api.add_resource(ComboResource, '/api/v1.0/combos/<int:combo_id>', endpoint='combo_detail')
+api.add_resource(ComboImagenResource, '/api/v1.0/combos/<int:combo_id>/imagen', endpoint='combo_imagen')
 api.add_resource(ComboToggleActiveResource, '/api/v1.0/combos/<int:combo_id>/toggle-active', endpoint='combo_toggle_active')
 
 api.add_resource(ComboProductosResource, '/api/v1.0/combos/<int:combo_id>/productos', endpoint='combo_productos')

@@ -1,4 +1,4 @@
-import { BookOpen, Bike, ChartColumn, CircleDot, House, Users, type LucideIcon } from 'lucide-react'
+import { BookOpen, Bike, ChartColumn, CircleDot, House, LayoutDashboard, Users, type LucideIcon } from 'lucide-react'
 
 export interface SeccionAdmin {
   path: string
@@ -15,6 +15,13 @@ export const INICIO_ADMIN = { path: '/admin', label: 'Inicio', corta: 'Resumen d
 
 /** Las secciones del panel. El riel y las tarjetas del inicio salen de esta lista. */
 export const SECCIONES_ADMIN: SeccionAdmin[] = [
+  {
+    path: '/admin/panel',
+    label: 'Panel del dueño',
+    corta: 'Cómo va el negocio hoy',
+    resumen: 'Ventas de hoy contra ayer, lo más vendido de la semana, las horas con más movimiento y los cobros por método.',
+    icono: LayoutDashboard,
+  },
   {
     path: '/admin/catalogo',
     label: 'Catálogo',

@@ -8,6 +8,7 @@ import { esAbort, formatearMonto, mensajeDeError } from '../../utils/formato.ts'
 import type { Catalogo } from './useCatalogo.ts'
 import { esCategoriaBebidas } from './categorias.ts'
 import { totalExtras } from './extras.ts'
+import { FotoProducto } from '../catalogo/FotoProducto.tsx'
 import { ExtrasSelector } from './ExtrasSelector.tsx'
 import styles from './Pedidos.module.css'
 
@@ -245,6 +246,7 @@ export function AgregarProducto({ pedidoId, catalogo, onAgregado, silencioso = f
               disabled={p.agotado}
               onClick={() => setProductoId(p.id)}
             >
+              <FotoProducto producto={p} className={styles.productFoto} />
               {p.nombre}
               {p.agotado ? <small>Agotado</small> : p.precio_base > 0 && <small>{formatearMonto(p.precio_base)}</small>}
             </button>

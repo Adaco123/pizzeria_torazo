@@ -1,11 +1,14 @@
 import { Plus, Pencil, Power, Tag, Trash2, Wheat } from 'lucide-react'
 import { useState, type SubmitEvent } from 'react'
-import { ingredientesApi } from '../../apis/ingredientes.ts'
+import { ingredientesApi, urlImagenIngrediente } from '../../apis/ingredientes.ts'
 import type { Ingrediente } from '../../apis/ingredientes.ts'
 import { useToast } from '../../toast/toast-context.ts'
-import { formatearMonto, parseMonto } from '../../utils/formato.ts'
+import { formatearMonto, mensajeDeError, parseMonto } from '../../utils/formato.ts'
 import type { DatosCatalogo } from './useCatalogoAdmin.ts'
 import { mensajeEliminar } from './errores.ts'
+import { CampoFoto } from './CampoFoto.tsx'
+import { FotoIngrediente } from './FotoIngrediente.tsx'
+import { useCampoFoto } from './useCampoFoto.ts'
 import { MatrizPreciosIngredientes } from './MatrizPreciosIngredientes.tsx'
 import { useAccion } from './useAccion.ts'
 import { Acciones, Buscador, BotonIcono, Cabeza, EstadoPildora, FiltroEstadoBarra, Vacio } from '../admin/ui.tsx'
@@ -13,6 +16,7 @@ import { coincideEstado } from '../admin/filtros.ts'
 import type { FiltroEstado } from '../admin/filtros.ts'
 import ui from '../admin/Ui.module.css'
 import styles from './Catalogo.module.css'
+import { confirmar } from '../../confirmar/confirmar.ts'
 
 interface FormProps {
   inicial?: Ingrediente
@@ -26,6 +30,19 @@ function IngredienteForm({ inicial, onGuardado, onCancelar }: FormProps) {
   const [nombre, setNombre] = useState(inicial?.nombre ?? '')
   const [precio, setPrecio] = useState(inicial ? String(inicial.precio_extra) : '0')
   const [activo, setActivo] = useState(inicial?.activo ?? true)
+  const foto = useCampoFoto(inicial ? urlImagenIngrediente(inicial) : null)
+
+  // La foto se sincroniza después de guardar el ingrediente. Si falla, el ingrediente ya quedó
+  // guardado: se devuelve el motivo (en vez de lanzarlo) para que un segundo «Guardar» no lo repita.
+  async function sincronizarFoto(ingredienteId: number): Promise<string | null> {
+    try {
+      if (foto.archivoNuevo) await ingredientesApi.subirImagen(ingredienteId, foto.archivoNuevo)
+      else if (foto.quitar) await ingredientesApi.quitarImagen(ingredienteId)
+      return null
+    } catch (e) {
+      return mensajeDeError(e)
+    }
+  }
 
   async function guardar(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -35,10 +52,16 @@ function IngredienteForm({ inicial, onGuardado, onCancelar }: FormProps) {
     if (precioExtra === null) return toast.error('El precio base debe ser un monto válido (0 o mayor)')
 
     const datos = { nombre: limpio, precio_extra: precioExtra, activo }
-    await ejecutar(
-      () => (inicial ? ingredientesApi.actualizar(inicial.id, datos) : ingredientesApi.crear(datos)),
-      inicial ? 'Ingrediente actualizado' : `Ingrediente «${limpio}» creado`,
-    )
+    const resultado = await ejecutar(async () => {
+      const ingrediente = inicial
+        ? await ingredientesApi.actualizar(inicial.id, datos)
+        : await ingredientesApi.crear(datos)
+      return { avisoFoto: await sincronizarFoto(ingrediente.id) }
+    }, inicial ? 'Ingrediente actualizado' : `Ingrediente «${limpio}» creado`)
+
+    if (resultado?.valor.avisoFoto) {
+      toast.error(`El ingrediente se guardó, pero la foto no se pudo subir: ${resultado.valor.avisoFoto}. Vuelve a intentarlo editando el ingrediente.`)
+    }
   }
 
   return (
@@ -60,6 +83,7 @@ function IngredienteForm({ inicial, onGuardado, onCancelar }: FormProps) {
             onChange={(e) => setPrecio(e.target.value)}
           />
         </label>
+        <CampoFoto campo={foto} nombre={nombre.trim() || 'el ingrediente'} />
         <label className={styles.check}>
           <input type="checkbox" checked={activo} onChange={(e) => setActivo(e.target.checked)} />
           Activo
@@ -96,7 +120,7 @@ export function IngredientesTab({ datos, recargar }: Props) {
   const visibles = datos.ingredientes.filter((i) => coincideEstado(filtro, i.activo) && i.nombre.toLowerCase().includes(texto))
 
   async function eliminar(ingrediente: Ingrediente) {
-    if (!window.confirm(`¿Eliminar el ingrediente «${ingrediente.nombre}»?`)) return
+    if (!await confirmar({ mensaje: `¿Eliminar el ingrediente «${ingrediente.nombre}»?`, titulo: 'Eliminar ingrediente', confirmar: 'Eliminar' })) return
     await ejecutar(
       () => ingredientesApi.eliminar(ingrediente.id),
       'Ingrediente eliminado',
@@ -155,7 +179,14 @@ export function IngredientesTab({ datos, recargar }: Props) {
                     {visibles.map((ingrediente) => (
                       <tr key={ingrediente.id} className={ingrediente.activo ? undefined : ui.inactiva}>
                         <td>
-                          <b>{ingrediente.nombre}</b>
+                          <span className={styles.celdaProducto}>
+                            <FotoIngrediente
+                              ingrediente={ingrediente}
+                              className={styles.miniatura}
+                              vacio={<span className={styles.miniaturaVacia} aria-hidden="true" />}
+                            />
+                            <b>{ingrediente.nombre}</b>
+                          </span>
                         </td>
                         <td className={ui.num}>{formatearMonto(ingrediente.precio_extra)}</td>
                         <td>

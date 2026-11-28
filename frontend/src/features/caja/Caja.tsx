@@ -16,11 +16,13 @@ import { FichaConfirmada } from './FichaConfirmada.tsx'
 import { MenuCaja } from './menu/MenuCaja.tsx'
 import { RielPedidos } from './riel/RielPedidos.tsx'
 import { estadoDe } from '../pedidos/estados.ts'
+import { Hoja } from './Hoja.tsx'
 import { PanelCobro } from './PanelCobro.tsx'
 import { TicketCaja } from './TicketCaja.tsx'
 import { esMostrador, useCaja, type CajaApi } from './useCaja.ts'
 import { formatearMonto, parseMonto } from '../../utils/formato.ts'
 import styles from './Caja.module.css'
+import { confirmar } from '../../confirmar/confirmar.ts'
 
 interface Props {
   usuarioId: number
@@ -154,7 +156,7 @@ function PedidoEnCurso({ estado, caja, catalogo, errorCatalogo, onCobrado, onCam
   }
 
   async function descartar() {
-    if (!window.confirm('¿Descartar este pedido? Se borran todos sus productos.')) return
+    if (!await confirmar({ mensaje: '¿Descartar este pedido? Se borran todos sus productos.', titulo: 'Descartar pedido', confirmar: 'Descartar' })) return
     setOcupado(true)
     try {
       await pedidosApi.eliminar(borrador.id)
@@ -224,19 +226,6 @@ function PedidoEnCurso({ estado, caja, catalogo, errorCatalogo, onCobrado, onCam
       await refrescar()
       setOcupado(false)
     }
-  }
-
-  if (cobrando) {
-    return (
-      <PanelCobro
-        total={borrador.total}
-        metodos={metodos}
-        ocupado={ocupado}
-        tipo={tipo}
-        onConfirmar={confirmarCobro}
-        onVolver={() => setCobrando(false)}
-      />
-    )
   }
 
   return (
@@ -313,6 +302,20 @@ function PedidoEnCurso({ estado, caja, catalogo, errorCatalogo, onCobrado, onCam
           Cobrar
         </button>
       </div>
+
+      {cobrando && (
+        <Hoja titulo="Cobrar" onCerrar={() => !ocupado && setCobrando(false)}>
+          <PanelCobro
+            enVentana
+            total={borrador.total}
+            metodos={metodos}
+            ocupado={ocupado}
+            tipo={tipo}
+            onConfirmar={confirmarCobro}
+            onVolver={() => setCobrando(false)}
+          />
+        </Hoja>
+      )}
     </>
   )
 }
@@ -322,17 +325,12 @@ export function Caja({ usuarioId, turnoId, esAdmin = false, pedidos = [], onCamb
   const { catalogo, error: errorCatalogo } = useCatalogo()
   const [cobrado, setCobrado] = useState<CobroResultado | null>(null)
 
-  if (cobrado) {
-    return (
-      <FichaConfirmada
-        resultado={cobrado}
-        onNuevo={() => {
-          setCobrado(null)
-          caja.recargar()
-        }}
-      />
-    )
-  }
+  // Al cobrar, la caja de atrás ya queda lista con un pedido nuevo y la ficha se muestra encima.
+  const ficha = cobrado && (
+    <Hoja titulo="Pedido cobrado" cerrarAlTocarFuera={false} onCerrar={() => setCobrado(null)}>
+      <FichaConfirmada resultado={cobrado} onNuevo={() => setCobrado(null)} />
+    </Hoja>
+  )
 
   if (caja.error) {
     return (
@@ -347,24 +345,35 @@ export function Caja({ usuarioId, turnoId, esAdmin = false, pedidos = [], onCamb
     )
   }
 
-  if (!caja.estado) return <p className={base.muted}>Preparando la caja…</p>
+  if (!caja.estado) {
+    return (
+      <>
+        <p className={base.muted}>Preparando la caja…</p>
+        {ficha}
+      </>
+    )
+  }
 
   return (
-    <PedidoEnCurso
-      key={caja.estado.borrador.id}
-      estado={caja.estado}
-      caja={caja}
-      catalogo={catalogo}
-      errorCatalogo={errorCatalogo}
-      usuarioId={usuarioId}
-      esAdmin={esAdmin}
-      pedidos={pedidos}
-      onCobrado={(resultado) => {
-        setCobrado(resultado)
-        avisarCambioDeStock()
-        onCambio()
-      }}
-      onCambio={onCambio}
-    />
+    <>
+      <PedidoEnCurso
+        key={caja.estado.borrador.id}
+        estado={caja.estado}
+        caja={caja}
+        catalogo={catalogo}
+        errorCatalogo={errorCatalogo}
+        usuarioId={usuarioId}
+        esAdmin={esAdmin}
+        pedidos={pedidos}
+        onCobrado={(resultado) => {
+          setCobrado(resultado)
+          caja.recargar()
+          avisarCambioDeStock()
+          onCambio()
+        }}
+        onCambio={onCambio}
+      />
+      {ficha}
+    </>
   )
 }

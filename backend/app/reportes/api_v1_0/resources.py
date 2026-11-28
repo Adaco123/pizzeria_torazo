@@ -1,7 +1,7 @@
 from flask import Blueprint, request
 from flask_restful import Api, Resource
 
-from app.reportes.calculos import RangoInvalido, rango_de_fechas, reporte_de_ventas
+from app.reportes.calculos import RangoInvalido, panel_del_dueno, rango_de_fechas, reporte_de_ventas
 from app.util.decorador_admin import admin_required
 
 reportes_v1_0_bp = Blueprint('reportes_v1_0_bp', __name__)
@@ -20,4 +20,12 @@ class ReporteVentasResource(Resource):
         return reporte_de_ventas(inicio, fin), 200
 
 
+class PanelDuenoResource(Resource):
+    @admin_required
+    def get(self):
+        """Resumen para el dueño: hoy contra ayer, la semana, lo más vendido (con foto) y las horas pico."""
+        return panel_del_dueno(), 200
+
+
+api.add_resource(PanelDuenoResource, '/api/v1.0/reportes/panel', endpoint='reporte_panel')
 api.add_resource(ReporteVentasResource, '/api/v1.0/reportes/ventas', endpoint='reporte_ventas')

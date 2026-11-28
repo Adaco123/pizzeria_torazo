@@ -63,6 +63,8 @@ class ProductoSchema(ma.Schema):
     agotado = fields.Bool(dump_only=True)
     # Unidades disponibles; solo las bebidas lo usan. Se cambia desde el stock, no editando el producto.
     stock = fields.Int(dump_only=True, allow_none=True)
+    # Cambia con cada foto nueva; None = sin foto. La foto se sube por /productos/<id>/imagen.
+    imagen_version = fields.Int(dump_only=True, allow_none=True)
     categoria_id = fields.Int(required=True, validate=_categoria_existe)
     categoria = fields.Nested(CategoriaSchema, dump_only=True)
    # stock = fields.Integer()

@@ -1,14 +1,16 @@
 import { Circle, Minus, SplitSquareHorizontal, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
+import { urlImagenIngrediente } from '../../../apis/ingredientes.ts'
 import { pedidosApi } from '../../../apis/pedidos.ts'
 import type { DetalleMitadInput } from '../../../apis/pedidos.ts'
-import type { Producto } from '../../../apis/productos.ts'
+import { urlImagenProducto, type Producto } from '../../../apis/productos.ts'
 import { useToast } from '../../../toast/toast-context.ts'
 import type { Catalogo } from '../../pedidos/useCatalogo.ts'
 import { formatearMonto } from '../../../utils/formato.ts'
 import { abreviatura, cx } from './letras.ts'
 import { PanelMasExtras } from './PanelMasExtras.tsx'
 import { PanelSegundaMitad } from './PanelSegundaMitad.tsx'
+import { FotoIngrediente } from '../../catalogo/FotoIngrediente.tsx'
 import { TarjetasMitad } from './TarjetasMitad.tsx'
 import type { DatosPizza } from './useDatosPizzas.ts'
 import { useSelectorPizza, type Extras, type Opcion } from './useSelectorPizza.ts'
@@ -72,6 +74,113 @@ export function SelectorPizza(props: Props) {
       : [{ tamanoId: null, nombre: 'Precio base', precio: pizza.precio_base }]
 
   return <SelectorListo {...props} opciones={opciones} />
+}
+
+/**
+ * Un extra elegido, sobre la pizza: la foto del ingrediente en un círculo o, si no tiene (o no carga), su letra.
+ * `x`, `y` es el centro; `q` la cantidad.
+ */
+function InsigniaExtra({ x, y, q, nombre, url }: { x: number; y: number; q: number; nombre: string; url: string | null }) {
+  const [fallida, setFallida] = useState<string | null>(null)
+  const conFoto = url !== null && fallida !== url
+  const r = conFoto ? 18 : 14
+  const clip = `insignia-${Math.round(x)}-${Math.round(y)}`
+  return (
+    <g className={styles.insignia}>
+      {conFoto ? (
+        <>
+          <defs>
+            <clipPath id={clip}>
+              <circle cx={x} cy={y} r={r} />
+            </clipPath>
+          </defs>
+          <circle className={styles.fotoInsignia} cx={x} cy={y} r={r} />
+          <image
+            href={url}
+            x={x - r}
+            y={y - r}
+            width={r * 2}
+            height={r * 2}
+            preserveAspectRatio="xMidYMid slice"
+            clipPath={`url(#${clip})`}
+            onError={() => setFallida(url)}
+          />
+          <circle className={styles.anilloInsignia} cx={x} cy={y} r={r} />
+        </>
+      ) : (
+        <>
+          <circle cx={x} cy={y} r={r} />
+          <text x={x} y={y} className={styles.letra}>{abreviatura(nombre)}</text>
+        </>
+      )}
+      {q > 1 && <text x={x + r - 1} y={y + r - 1} className={styles.cantidad}>×{q}</text>}
+    </g>
+  )
+}
+
+/**
+ * La foto de la pizza, bajo los anillos de tamaño (se ve a través de ellos). Con mitad y mitad,
+ * cada mitad lleva la foto de su pizza. Si una foto no carga, esa parte queda sin foto.
+ */
+function FondoPizza({
+  radio,
+  elegido,
+  izquierda,
+  derecha,
+}: {
+  radio: number
+  /** Radio del tamaño elegido: la foto se ve clara adentro y con un velo afuera. */
+  elegido: number
+  izquierda: string | null
+  derecha: string | null
+}) {
+  const [fallidas, setFallidas] = useState<string[]>([])
+  const foto = (url: string | null) => (url && !fallidas.includes(url) ? url : null)
+  const partes = derecha === null && izquierda === null ? [] : [foto(izquierda), foto(derecha)]
+  if (!partes.some(Boolean)) return null
+  const entera = derecha === null
+  const imagen = (url: string, recorte?: string) => (
+    <image
+      href={url}
+      x={-radio}
+      y={-radio}
+      width={radio * 2}
+      height={radio * 2}
+      preserveAspectRatio="xMidYMid slice"
+      clipPath={recorte}
+      onError={() => setFallidas((previas) => [...previas, url])}
+    />
+  )
+  return (
+    <g pointerEvents="none" clipPath="url(#fondo-pizza-circulo)">
+      <defs>
+        <clipPath id="fondo-pizza-circulo">
+          <circle r={radio} />
+        </clipPath>
+        <clipPath id="fondo-pizza-izq">
+          <rect x={-radio} y={-radio} width={radio} height={radio * 2} />
+        </clipPath>
+        <clipPath id="fondo-pizza-der">
+          <rect x={0} y={-radio} width={radio} height={radio * 2} />
+        </clipPath>
+      </defs>
+      {entera ? (
+        partes[0] && imagen(partes[0])
+      ) : (
+        <>
+          {partes[0] && imagen(partes[0], 'url(#fondo-pizza-izq)')}
+          {partes[1] && imagen(partes[1], 'url(#fondo-pizza-der)')}
+        </>
+      )}
+      {/* Un solo velo claro sobre lo que queda fuera del tamaño elegido (corona entre dos círculos). */}
+      <path
+        fillRule="evenodd"
+        fill="var(--color-surface)"
+        fillOpacity={0.72}
+        d={`M${-radio},0a${radio},${radio} 0 1,0 ${radio * 2},0a${radio},${radio} 0 1,0 ${-radio * 2},0ZM${-elegido},0a${elegido},${elegido} 0 1,0 ${elegido * 2},0a${elegido},${elegido} 0 1,0 ${-elegido * 2},0Z`}
+      />
+    </g>
+  )
 }
 
 /** El nombre de cada mitad bajo la pizza; el de la mitad activa lleva una píldora blanca detrás. */
@@ -189,6 +298,11 @@ function SelectorListo({
   const radio = (k: number) => (N === 1 ? 110 : 54 + (k * (165 - 54)) / (N - 1))
   const estadoAnillo = (z: number) => (z === indice ? styles.sel : z < indice ? styles.dentro : styles.fuera)
 
+  // Fotos de fondo: la de la pizza y, en mitad y mitad, la de la otra mitad (null = sin foto).
+  const fotoPizza = urlImagenProducto(pizza)
+  const fotoOtra = otra ? urlImagenProducto(otra) : null
+  const fondo = fotoPizza || fotoOtra ? ([fotoPizza, otra ? (fotoOtra ?? '') : null] as const) : null
+
   function tocarAnillo(z: number, e: MouseEvent) {
     const r = dial.current?.getBoundingClientRect()
     s.elegirTamano(z, r && e.clientX < r.left + r.width / 2 ? 0 : 1)
@@ -196,8 +310,16 @@ function SelectorListo({
 
   // Letras de los extras elegidos, sobre la pizza (dentro del anillo del tamaño)
   const rE = indice === 0 ? 38 : radio(indice) - 18.5
-  const paso = Math.max(12, (31 / rE) * 57.3)
+  // Con foto, las insignias son más grandes y necesitan más separación.
+  const hayFotos = [0, 1].some((h) =>
+    Object.entries(s.extras[h]).some(([id, q]) => q > 0 && catalogo.ingredientes.some((i) => i.id === Number(id) && i.imagen_version)),
+  )
+  const paso = Math.max(12, ((hayFotos ? 42 : 31) / rE) * 57.3)
   const ranuras = [0, 1, -1, 2, -2].map((k) => k * paso)
+  const ingredienteDe = (id: number) => {
+    const ingrediente = catalogo.ingredientes.find((i) => i.id === id)
+    return ingrediente ? urlImagenIngrediente(ingrediente) : null
+  }
   const insignias = (h: 0 | 1, centro: number) => {
     const elegidos = Object.entries(s.extras[h]).filter(([, q]) => q > 0)
     return (
@@ -207,11 +329,14 @@ function SelectorListo({
           const x = rE * Math.cos(g)
           const y = rE * Math.sin(g)
           return (
-            <g key={id} className={styles.insignia}>
-              <circle cx={x} cy={y} r="14" />
-              <text x={x} y={y} className={styles.letra}>{abreviatura(s.nombreDe(Number(id)))}</text>
-              {q > 1 && <text x={x + 13} y={y + 13} className={styles.cantidad}>×{q}</text>}
-            </g>
+            <InsigniaExtra
+              key={id}
+              x={x}
+              y={y}
+              q={q}
+              nombre={s.nombreDe(Number(id))}
+              url={ingredienteDe(Number(id))}
+            />
           )
         })}
         {elegidos.length > 5 && (
@@ -318,12 +443,13 @@ function SelectorListo({
           <div className={styles.escenario}>
             <svg
               ref={dial}
-              className={styles.dial}
+              className={cx(styles.dial, fondo && styles.conFoto)}
               viewBox="-170 -170 340 340"
               style={{ '--lf': N > 3 ? '13.5px' : '15px' } as CSSProperties}
               role="group"
               aria-label="Tamaño de la pizza"
             >
+              {fondo && <FondoPizza radio={radio(N - 1)} elegido={radio(indice)} izquierda={fondo[0]} derecha={fondo[1]} />}
               {[...opciones.keys()].reverse().map((z) => (
                 <circle
                   key={z}
@@ -374,7 +500,11 @@ function SelectorListo({
                     onClick={() => s.sumar(ing.id)}
                     aria-label={`Agregar ${ing.nombre} extra, Bs ${s.precioDe(ing)}${hayMitad ? ` en ½ ${nombres[lado]}` : ''}`}
                   >
-                    <i className={styles.lt}>{abreviatura(ing.nombre)}</i>
+                    <FotoIngrediente
+                      ingrediente={ing}
+                      className={styles.fotoRapida}
+                      vacio={<i className={styles.lt}>{abreviatura(ing.nombre)}</i>}
+                    />
                     <b className={ing.nombre.length > 8 ? styles.largo : undefined}>{ing.nombre}</b>
                     <small>
                       +{s.precioDe(ing)}

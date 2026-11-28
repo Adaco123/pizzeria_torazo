@@ -1,4 +1,7 @@
-from datetime import datetime
+from datetime import datetime, timezone
+
+from sqlalchemy.orm import deferred
+
 from app.db import db, BaseModelMixin
 class Categoria(db.Model, BaseModelMixin):
     __tablename__ = "categorias"
@@ -40,6 +43,10 @@ class Producto(db.Model, BaseModelMixin):
                                             cascade="all, delete-orphan")
     combo_productos       = db.relationship("ComboProducto", back_populates="producto")
     detalles_pedido       = db.relationship("DetallePedido", back_populates="producto")
+    # Carga normal (no "joined"): varias consultas bloquean la fila con with_for_update()
+    # y PostgreSQL no permite FOR UPDATE sobre el lado nulo de un LEFT JOIN.
+    imagen                = db.relationship("ProductoImagen", back_populates="producto",
+                                            uselist=False, cascade="all, delete-orphan")
 
     def __init__(self, nombre, precio_base, categoria_id,
                  descripcion=None, activo=True):
@@ -51,7 +58,13 @@ class Producto(db.Model, BaseModelMixin):
 
     def __repr__(self):
         return f"<Producto {self.nombre}>"
-    
+
+    @property
+    def imagen_version(self):
+        """Marca que cambia cada vez que se sube otra foto (None si no tiene).
+        El frontend la agrega a la URL para saltarse la caché del navegador."""
+        return self.imagen.version if self.imagen is not None else None
+
     @staticmethod
     def obtener_menu():
         return (
@@ -61,6 +74,30 @@ class Producto(db.Model, BaseModelMixin):
             .filter(Categoria.nombre == "pizzas")
             .all()
         )
+
+class ProductoImagen(db.Model, BaseModelMixin):
+    """Foto de un producto, guardada en PostgreSQL ya reducida (ver imagenes.py).
+
+    Va en su propia tabla y con `contenido` diferido: listar productos trae solo la
+    fila liviana (para saber si hay foto y su versión), nunca los bytes."""
+    __tablename__ = "producto_imagenes"
+
+    producto_id = db.Column(db.Integer, db.ForeignKey("productos.id", ondelete="CASCADE"),
+                            primary_key=True)
+    contenido   = deferred(db.Column(db.LargeBinary, nullable=False))
+    tipo_mime   = db.Column(db.String(50), nullable=False, default="image/webp")
+    actualizado = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+    producto = db.relationship("Producto", back_populates="imagen")
+
+    @property
+    def version(self):
+        """Milisegundos de la última subida: distinta en cada reemplazo."""
+        return int(self.actualizado.replace(tzinfo=timezone.utc).timestamp() * 1000)
+
+    def __repr__(self):
+        return f"<ProductoImagen producto={self.producto_id}>"
+
 
 class ProductoTamano(db.Model, BaseModelMixin):
     __tablename__ = "producto_tamano"

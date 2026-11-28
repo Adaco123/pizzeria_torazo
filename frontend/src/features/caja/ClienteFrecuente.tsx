@@ -6,6 +6,7 @@ import { useToast } from '../../toast/toast-context.ts'
 import { formatearFecha, formatearMonto } from '../../utils/formato.ts'
 import { Hoja } from './Hoja.tsx'
 import styles from './Ticket.module.css'
+import { confirmar } from '../../confirmar/confirmar.ts'
 
 interface Props {
   cliente: Cliente
@@ -38,7 +39,7 @@ export function ClienteFrecuente({ cliente, pedidoId, hayProductos, ocupado, onR
   }
 
   async function repetir() {
-    if (hayProductos && !window.confirm('El pedido ya tiene productos. ¿Agregar también lo del último pedido?')) {
+    if (hayProductos && !await confirmar({ mensaje: 'El pedido ya tiene productos. ¿Agregar también lo del último pedido?', titulo: 'Repetir último pedido', confirmar: 'Agregar', cancelar: 'No agregar', peligro: false })) {
       return
     }
     setRepitiendo(true)

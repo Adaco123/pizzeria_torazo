@@ -6,6 +6,7 @@ import { formatearMonto } from '../../utils/formato.ts'
 import type { DatosCatalogo } from './useCatalogoAdmin.ts'
 import { mensajeEliminar } from './errores.ts'
 import { esCategoriaBebidas } from '../pedidos/categorias.ts'
+import { FotoProducto } from './FotoProducto.tsx'
 import { ProductoDetalle } from './ProductoDetalle.tsx'
 import { ProductoForm } from './ProductoForm.tsx'
 import { useAccion } from './useAccion.ts'
@@ -14,6 +15,7 @@ import { coincideEstado } from '../admin/filtros.ts'
 import type { FiltroEstado } from '../admin/filtros.ts'
 import ui from '../admin/Ui.module.css'
 import styles from './Catalogo.module.css'
+import { confirmar } from '../../confirmar/confirmar.ts'
 
 interface Props {
   datos: DatosCatalogo
@@ -51,7 +53,7 @@ export function ProductosTab({ datos, recargar }: Props) {
   const enEdicion = typeof formulario === 'number' ? datos.productos.find((p) => p.id === formulario) : undefined
 
   async function eliminar(producto: Producto) {
-    if (!window.confirm(`¿Eliminar el producto «${producto.nombre}»?`)) return
+    if (!await confirmar({ mensaje: `¿Eliminar el producto «${producto.nombre}»?`, titulo: 'Eliminar producto', confirmar: 'Eliminar' })) return
     await ejecutar(
       () => productosApi.eliminar(producto.id),
       'Producto eliminado',
@@ -135,7 +137,14 @@ export function ProductosTab({ datos, recargar }: Props) {
                   <Fragment key={producto.id}>
                     <tr className={producto.activo ? undefined : ui.inactiva}>
                       <td>
-                        <b>{producto.nombre}</b>
+                        <span className={styles.celdaProducto}>
+                          <FotoProducto
+                            producto={producto}
+                            className={styles.miniatura}
+                            vacio={<span className={styles.miniaturaVacia} aria-hidden="true" />}
+                          />
+                          <b>{producto.nombre}</b>
+                        </span>
                       </td>
                       <td>{nombreCategoria(producto.categoria_id)}</td>
                       <td className={ui.num}>{formatearMonto(producto.precio_base)}</td>

@@ -1,0 +1,228 @@
+/* Panel del dueño: fichas grandes arriba y, abajo, lo más vendido con foto y las horas pico. */
+.fichas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+@media (min-width: 1500px) {
+  .fichas {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 380px) {
+  .fichas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ficha {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+
+.ficha dt {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--color-muted);
+}
+
+.ficha dd {
+  margin: 0;
+  font-size: clamp(22px, 2.3vw, 28px);
+  font-weight: 800;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.principal {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.cambio {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--color-muted);
+}
+
+.sube {
+  color: var(--color-success);
+}
+
+.baja {
+  color: var(--color-primary);
+}
+
+.dosColumnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+/* ---------- Lo más vendido ---------- */
+.ranking {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.puesto {
+  display: grid;
+  grid-template-columns: 26px 56px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.numero {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--color-primary-soft);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--color-primary);
+}
+
+.puesto:first-child .numero {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.foto {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--color-border);
+}
+
+.fotoVacia {
+  display: block;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--color-border);
+}
+
+.datos {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.nombre {
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.cifras {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.tira {
+  height: 8px;
+  border-radius: 99px;
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+.tira i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--color-primary);
+}
+
+/* ---------- Gráficos de columnas (horas pico y semana) ---------- */
+.columnas {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-items: end;
+  gap: 3px;
+  height: 150px;
+  margin-top: 14px;
+}
+
+.columna {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+  min-width: 0;
+}
+
+.columna i {
+  display: block;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--color-border);
+}
+
+.columna.pico i,
+.columna.hoy i {
+  background: var(--color-primary);
+}
+
+.columna.flojo i {
+  background: color-mix(in srgb, var(--color-primary) 38%, var(--color-border));
+}
+
+.ejeX {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 3px;
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--color-muted);
+}
+
+.ejeX span {
+  min-width: 0;
+  overflow: visible;
+  white-space: nowrap;
+}
+
+.resaltado {
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+
+.cobros {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cobros li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--color-primary-soft);
+  font-weight: 700;
+}

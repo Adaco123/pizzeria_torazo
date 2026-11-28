@@ -4,15 +4,14 @@ import { useAuth } from '../auth/auth-context.ts'
 import { Cabeza } from '../features/admin/ui.tsx'
 import ui from '../features/admin/Ui.module.css'
 import { CompletarCierreForm } from '../features/turnos/CompletarCierreForm.tsx'
-import { DetalleTurno } from '../features/turnos/DetalleTurno.tsx'
 import { HistorialTurnos } from '../features/turnos/HistorialTurnos.tsx'
 import { MiTurnoPanel } from '../features/turnos/MiTurnoPanel.tsx'
 import { PedidosDelTurno } from '../features/turnos/PedidosDelTurno.tsx'
-import { ResumenTicket } from '../features/turnos/ResumenTicket.tsx'
+import { Hoja } from '../features/caja/Hoja.tsx'
+import { ResumenTurnoPanel } from '../features/turnos/ResumenTurnoPanel.tsx'
 import styles from '../features/turnos/Turnos.module.css'
 import { useNombresUsuarios, useTurnos, useTurnosAbiertos } from '../features/turnos/useTurnos.ts'
 import { useRefresco } from '../hooks/useRefresco.ts'
-import { useResumenTurno } from '../features/turnos/useResumenTurno.ts'
 import base from '../features/pedidos/Pedidos.module.css'
 
 /** Caja del día. Mismo esquema que Pedidos: «Mi turno» · lista de turnos · resumen (ticket). */
@@ -33,7 +32,6 @@ export function TurnosPage() {
   const [resumenId, setResumenId] = useState<number | null>(null)
   const [pedidosId, setPedidosId] = useState<number | null>(null)
   const [completandoId, setCompletandoId] = useState<number | null>(null)
-  const { resumen, error: errorResumen } = useResumenTurno(resumenId)
 
   // El cajero solo ve sus turnos; el administrador ve todos.
   const visibles = esAdmin ? turnos : turnos.filter((t) => t.usuario_id === sesion?.id)
@@ -134,18 +132,14 @@ export function TurnosPage() {
               )}
             </section>
           )}
-
-          {esAdmin && resumen && <DetalleTurno resumen={resumen} />}
         </div>
-
-        <ResumenTicket
-          key={resumenId ?? 'ninguno'}
-          turnoId={resumenId}
-          resumen={resumen}
-          error={errorResumen}
-          onCerrar={() => setResumenId(null)}
-        />
       </div>
+
+      {resumenId !== null && (
+        <Hoja titulo="Resumen del turno" ancha={esAdmin} onCerrar={() => setResumenId(null)}>
+          <ResumenTurnoPanel key={resumenId} turnoId={resumenId} completo={esAdmin} onCerrar={() => setResumenId(null)} />
+        </Hoja>
+      )}
     </section>
   )
 }

@@ -8,6 +8,7 @@ import { useAccion } from './useAccion.ts'
 import { Acciones, BotonIcono, Cabeza, Vacio } from '../admin/ui.tsx'
 import ui from '../admin/Ui.module.css'
 import styles from './Catalogo.module.css'
+import { confirmar } from '../../confirmar/confirmar.ts'
 
 interface Props {
   tamanos: Tamano[]
@@ -40,7 +41,7 @@ export function TamanosTab({ tamanos, recargar }: Props) {
   }
 
   async function eliminar(tamano: Tamano) {
-    if (!window.confirm(`¿Eliminar el tamaño «${tamano.nombre}»?`)) return
+    if (!await confirmar({ mensaje: `¿Eliminar el tamaño «${tamano.nombre}»?`, titulo: 'Eliminar tamaño', confirmar: 'Eliminar' })) return
     await ejecutar(
       () => tamanosApi.eliminar(tamano.id),
       'Tamaño eliminado',

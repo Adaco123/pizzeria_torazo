@@ -12,6 +12,7 @@ import ui from '../admin/Ui.module.css'
 import styles from '../catalogo/Catalogo.module.css'
 import { ContrasenaForm } from './ContrasenaForm.tsx'
 import { FormularioUsuario } from './FormularioUsuario.tsx'
+import { confirmar } from '../../confirmar/confirmar.ts'
 
 type Panel =
   | { tipo: 'nuevo' }
@@ -57,7 +58,7 @@ export function UsuariosAdmin() {
     const desactivar = usuario.activo
     if (
       desactivar &&
-      !window.confirm(`¿Desactivar a ${usuario.nombre}? Se le cierra la sesión y ya no podrá entrar.`)
+      !await confirmar({ mensaje: `¿Desactivar a ${usuario.nombre}? Se le cierra la sesión y ya no podrá entrar.`, titulo: 'Desactivar usuario', confirmar: 'Desactivar' })
     ) {
       return
     }

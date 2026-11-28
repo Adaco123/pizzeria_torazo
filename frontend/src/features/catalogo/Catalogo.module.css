@@ -267,6 +267,66 @@
 }
 
 /* ---------- Tablas ---------- */
+/* ---------- Foto del producto ---------- */
+.fotoCampo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.fotoPrevia,
+.fotoVacia {
+  width: 96px;
+  height: 72px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+}
+
+.fotoPrevia {
+  object-fit: cover;
+  background: var(--color-surface-alt);
+}
+
+.fotoVacia {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.fotoAcciones {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.celdaProducto {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.miniatura,
+.miniaturaVacia {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+}
+
+.miniatura {
+  object-fit: cover;
+  border: 1px solid var(--color-border);
+}
+
+.miniaturaVacia {
+  border: 1px dashed var(--color-border);
+}
+
 .tableWrap {
   overflow-x: auto;
 }

@@ -6,6 +6,7 @@ import { useToast } from '../../toast/toast-context.ts'
 import { esAbort, formatearFecha, formatearMonto, mensajeDeError, parseMonto } from '../../utils/formato.ts'
 import { Acciones, BotonIcono } from '../admin/ui.tsx'
 import styles from '../catalogo/Catalogo.module.css'
+import { confirmar } from '../../confirmar/confirmar.ts'
 
 interface Props {
   turnoId: number
@@ -60,7 +61,7 @@ export function PanelGastos({ turnoId, esAdmin }: Props) {
   }
 
   async function anular(id: number) {
-    if (!window.confirm('¿Anular este gasto? El dinero vuelve a contarse en la caja.')) return
+    if (!await confirmar({ mensaje: '¿Anular este gasto? El dinero vuelve a contarse en la caja.', titulo: 'Anular gasto', confirmar: 'Anular gasto' })) return
     try {
       await gastosApi.anular(id)
       toast.exito('Gasto anulado')

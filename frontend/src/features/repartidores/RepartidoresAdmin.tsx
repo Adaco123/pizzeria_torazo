@@ -9,6 +9,7 @@ import { coincideEstado } from '../admin/filtros.ts'
 import type { FiltroEstado } from '../admin/filtros.ts'
 import ui from '../admin/Ui.module.css'
 import styles from '../catalogo/Catalogo.module.css'
+import { confirmar } from '../../confirmar/confirmar.ts'
 
 interface FormProps {
   repartidor?: Repartidor
@@ -109,7 +110,7 @@ export function RepartidoresAdmin() {
   }
 
   async function eliminar(r: Repartidor) {
-    if (!window.confirm(`¿Borrar a ${r.nombre}?`)) return
+    if (!await confirmar({ mensaje: `¿Borrar a ${r.nombre}?`, titulo: 'Borrar repartidor', confirmar: 'Borrar' })) return
     setOcupadoId(r.id)
     try {
       await repartidoresApi.eliminar(r.id)

@@ -10,6 +10,7 @@ import { useAccion } from './useAccion.ts'
 import { Acciones, BotonIcono } from '../admin/ui.tsx'
 import ui from '../admin/Ui.module.css'
 import styles from './Catalogo.module.css'
+import { confirmar } from '../../confirmar/confirmar.ts'
 
 interface Props {
   producto: Producto
@@ -95,7 +96,7 @@ export function ProductoDetalle({ producto, tamanos, ingredientes }: Props) {
   }
 
   async function quitarTamano(actual: ProductoTamanoPrecio) {
-    if (!window.confirm(`¿Quitar el tamaño ${actual.tamano} de «${producto.nombre}»?`)) return
+    if (!await confirmar({ mensaje: `¿Quitar el tamaño ${actual.tamano} de «${producto.nombre}»?`, titulo: 'Quitar tamaño', confirmar: 'Quitar' })) return
     await ejecutar(() => productosApi.quitarTamano(producto.id, actual.tamano_id), 'Tamaño quitado')
   }
 

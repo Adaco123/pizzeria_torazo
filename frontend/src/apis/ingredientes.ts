@@ -1,10 +1,18 @@
-import { request, type Opts } from '../api.ts'
+import { apiUrl, request, type Opts } from '../api.ts'
 
 export interface Ingrediente {
   id: number
   nombre: string
   precio_extra: number
   activo: boolean
+  /** Cambia con cada foto nueva; null = sin foto. Se usa para armar la URL (`urlImagenIngrediente`). */
+  imagen_version?: number | null
+}
+
+/** URL de la foto de un ingrediente, o null si no tiene (ruta pública; `v` renueva la caché al cambiarla). */
+export function urlImagenIngrediente(ingrediente: Pick<Ingrediente, 'id' | 'imagen_version'>): string | null {
+  if (!ingrediente.imagen_version) return null
+  return apiUrl(`/api/v1.0/ingredientes/${ingrediente.id}/imagen?v=${ingrediente.imagen_version}`)
 }
 
 export interface IngredienteInput {
@@ -38,6 +46,18 @@ export const ingredientesApi = {
 
   async eliminar(id: number): Promise<void> {
     await request(`/api/v1.0/ingredientes/${id}`, { method: 'DELETE' })
+  },
+
+  // --- Foto del ingrediente (solo administrador) ------------------------------
+  /** Sube o reemplaza la foto. El servidor la reduce y la guarda en la base de datos. */
+  subirImagen(id: number, archivo: File): Promise<Ingrediente> {
+    const formData = new FormData()
+    formData.append('imagen', archivo)
+    return request<Ingrediente>(`/api/v1.0/ingredientes/${id}/imagen`, { method: 'PUT', formData })
+  },
+
+  async quitarImagen(id: number): Promise<void> {
+    await request(`/api/v1.0/ingredientes/${id}/imagen`, { method: 'DELETE' })
   },
 
   // --- Precio extra por tamaño ------------------------------------------------

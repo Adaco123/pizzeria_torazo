@@ -20,6 +20,7 @@ import { useClientes, usePedido } from '../features/pedidos/usePedidos.ts'
 import { useToast } from '../toast/toast-context.ts'
 import { descargarBlob } from '../utils/archivos.ts'
 import { formatearFecha, formatearMonto } from '../utils/formato.ts'
+import { confirmar, pedirTexto } from '../confirmar/confirmar.ts'
 
 /** Minutos (desde ahora) que se ofrecen al cambiar la hora prometida. */
 const CAMBIOS_DE_ESPERA = [5, 10, 15, 20, 30, 45, 60]
@@ -105,16 +106,20 @@ function PedidoDetalle({ id }: { id: number }) {
     }
     let motivo: string | undefined
     if (borrador) {
-      if (!window.confirm('¿Cancelar este pedido?')) return
+      if (!await confirmar({ mensaje: '¿Cancelar este pedido?', titulo: 'Cancelar pedido', confirmar: 'Cancelar pedido', cancelar: 'No cancelar' })) return
     } else {
       // Ya está cobrado: se devuelve el dinero, así que queda escrito por qué.
-      const escrito = window.prompt('Motivo de la cancelación (se devuelve lo cobrado):')
+      const escrito = await pedirTexto({
+        titulo: 'Cancelar pedido',
+        mensaje: 'Ya está cobrado: al cancelarlo se devuelve lo cobrado.',
+        etiqueta: 'Motivo de la cancelación',
+        ejemplo: 'Ej. el cliente ya no lo quiso',
+        minimo: 3,
+        confirmar: 'Cancelar pedido',
+        cancelar: 'No cancelar',
+      })
       if (escrito === null) return
-      if (escrito.trim().length < 3) {
-        toast.error('Escribe el motivo de la cancelación')
-        return
-      }
-      motivo = escrito.trim()
+      motivo = escrito
     }
     await accion(() => pedidosApi.cambiarEstado(id, 'cancelado', motivo), 'Pedido cancelado')
   }

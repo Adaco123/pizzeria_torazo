@@ -7,7 +7,7 @@ import styles from '../features/cocina/Cocina.module.css'
 import { PedidoFoco } from '../features/cocina/foco/PedidoFoco.tsx'
 import { PanelListos } from '../features/cocina/listos/PanelListos.tsx'
 import { RielCocina } from '../features/cocina/riel/RielCocina.tsx'
-import { useAhora, useCocina, useNombresCombos } from '../features/cocina/useCocina.ts'
+import { useAhora, useCocina, useFotosCocina, useNombresCombos } from '../features/cocina/useCocina.ts'
 import { useAvisoSonoro } from '../features/cocina/useSonido.ts'
 import { estadoDe, ETIQUETA_ESTADO } from '../features/pedidos/estados.ts'
 import { useToast } from '../toast/toast-context.ts'
@@ -17,6 +17,7 @@ export function CocinaPage() {
   const toast = useToast()
   const { pedidos, cargando, error, actualizadoEn, recargar } = useCocina()
   const nombresCombos = useNombresCombos()
+  const fotos = useFotosCocina()
   const ahora = useAhora()
   const [ocupadoId, setOcupadoId] = useState<number | null>(null)
   const [elegidoId, setElegidoId] = useState<number | null>(null)
@@ -115,6 +116,7 @@ export function CocinaPage() {
               pedido={enFoco}
               ahora={ahora}
               nombresCombos={nombresCombos}
+              fotos={fotos}
               hechos={hechos}
               ocupado={ocupadoId === enFoco.id}
               onTocarDetalle={marcarUnidad}

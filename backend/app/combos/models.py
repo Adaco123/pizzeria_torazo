@@ -1,4 +1,9 @@
+from datetime import datetime, timezone
+
+from sqlalchemy.orm import deferred
+
 from app.db import db, BaseModelMixin
+
 class Combo(db.Model, BaseModelMixin):
     __tablename__ = "combos"
 
@@ -10,6 +15,8 @@ class Combo(db.Model, BaseModelMixin):
     combo_productos = db.relationship("ComboProducto", back_populates="combo",
                                       cascade="all, delete-orphan")
     detalles_pedido = db.relationship("DetallePedido", back_populates="combo")
+    imagen          = db.relationship("ComboImagen", back_populates="combo",
+                                      uselist=False, cascade="all, delete-orphan")
 
     def __init__(self, nombre, precio, activo=True):
         self.nombre = nombre
@@ -18,6 +25,35 @@ class Combo(db.Model, BaseModelMixin):
 
     def __repr__(self):
         return f"<Combo {self.nombre}>"
+
+    @property
+    def imagen_version(self):
+        """Marca que cambia cada vez que se sube otra foto (None si no tiene).
+        El frontend la agrega a la URL para saltarse la caché del navegador."""
+        return self.imagen.version if self.imagen is not None else None
+
+
+class ComboImagen(db.Model, BaseModelMixin):
+    """Foto de un combo, guardada en PostgreSQL ya reducida (ver productos/imagenes.py).
+
+    Igual que ProductoImagen e IngredienteImagen: tabla propia y `contenido` diferido, para que
+    listar los combos nunca arrastre los bytes de las fotos."""
+    __tablename__ = "combo_imagenes"
+
+    combo_id    = db.Column(db.Integer, db.ForeignKey("combos.id", ondelete="CASCADE"), primary_key=True)
+    contenido   = deferred(db.Column(db.LargeBinary, nullable=False))
+    tipo_mime   = db.Column(db.String(50), nullable=False, default="image/webp")
+    actualizado = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+    combo = db.relationship("Combo", back_populates="imagen")
+
+    @property
+    def version(self):
+        """Milisegundos de la última subida: distinta en cada reemplazo."""
+        return int(self.actualizado.replace(tzinfo=timezone.utc).timestamp() * 1000)
+
+    def __repr__(self):
+        return f"<ComboImagen combo={self.combo_id}>"
 
 
 class ComboProducto(db.Model, BaseModelMixin):

@@ -45,19 +45,27 @@ def _en_rango(momento_utc, inicio, fin):
     return inicio <= _dia_bolivia(momento_utc) <= fin
 
 
-def _lineas(pedido):
-    """(nombre, cantidad, subtotal) de cada producto del pedido. Mitad y mitad cuenta
-    media pizza de cada sabor, con la mitad del importe."""
+def _lineas_con_id(pedido):
+    """(producto_id, nombre, cantidad, subtotal) de cada producto del pedido (producto_id es None en
+    los combos). Mitad y mitad cuenta media pizza de cada sabor, con la mitad del importe."""
     for detalle in pedido.detalles:
         if detalle.is_mitad and detalle.mitades:
             for mitad in detalle.mitades:
                 nombre = mitad.producto.nombre if mitad.producto else 'Producto eliminado'
-                yield f'{nombre} (½)', detalle.cantidad / 2, detalle.subtotal / len(detalle.mitades)
+                yield (mitad.producto.id if mitad.producto else None, f'{nombre} (½)',
+                       detalle.cantidad / 2, detalle.subtotal / len(detalle.mitades))
         elif detalle.combo is not None:
-            yield f'Combo {detalle.combo.nombre}', detalle.cantidad, detalle.subtotal
+            yield None, f'Combo {detalle.combo.nombre}', detalle.cantidad, detalle.subtotal
         else:
             nombre = detalle.producto.nombre if detalle.producto else 'Producto eliminado'
-            yield nombre, detalle.cantidad, detalle.subtotal
+            yield (detalle.producto.id if detalle.producto else None, nombre,
+                   detalle.cantidad, detalle.subtotal)
+
+
+def _lineas(pedido):
+    """(nombre, cantidad, subtotal) de cada producto del pedido."""
+    for _, nombre, cantidad, subtotal in _lineas_con_id(pedido):
+        yield nombre, cantidad, subtotal
 
 
 def reporte_de_ventas(inicio, fin):
@@ -188,4 +196,83 @@ def reporte_de_ventas(inicio, fin):
         'por_repartidor': redondeado(sorted(por_repartidor.values(), key=lambda r: -r['entregas']), 'envios'),
         'mejores_clientes': redondeado(
             sorted(por_cliente.values(), key=lambda c: (-c['total'], -c['pedidos']))[:TOP_CLIENTES], 'total'),
+    }
+
+
+# --------------------------------------------------------------------------- panel del dueño
+TOP_PANEL = 5
+DIAS_HORAS_PICO = 28
+
+
+def _ventas_del_rango(inicio, fin):
+    """(pedido, momento del primer cobro) de las ventas del rango: pedidos cobrados y no cancelados."""
+    desde_utc = datetime.combine(inicio, datetime.min.time()) + DESFASE_BOLIVIA
+    hasta_utc = datetime.combine(fin + timedelta(days=1), datetime.min.time()) + DESFASE_BOLIVIA
+    pagos = Pago.query.filter(Pago.fecha >= desde_utc, Pago.fecha < hasta_utc, Pago.monto > 0).all()
+    vistos = set()
+    for pago in sorted(pagos, key=lambda p: p.fecha):
+        if pago.pedido_id in vistos:
+            continue
+        pedido = pago.pedido
+        primer_cobro = min(p.fecha for p in pedido.pagos if p.monto > 0)
+        if primer_cobro != pago.fecha or estado_de(pedido) == 'cancelado':
+            continue
+        vistos.add(pedido.id)
+        yield pedido, pago.fecha
+
+
+def _resumen_dia(reporte):
+    return {'total': reporte['total_vendido'], 'pedidos': reporte['pedidos'],
+            'ticket_promedio': reporte['ticket_promedio']}
+
+
+def panel_del_dueno(hoy=None):
+    """Lo importante del negocio de un vistazo: hoy contra ayer, la semana, las pizzas más vendidas
+    (con su foto) y las horas con más ventas. Todo en horario de Bolivia."""
+    from app.productos.models import Producto
+    from sqlalchemy.orm import selectinload
+
+    hoy = hoy or (datetime.utcnow() - DESFASE_BOLIVIA).date()
+    ayer = hoy - timedelta(days=1)
+    r_hoy = reporte_de_ventas(hoy, hoy)
+    r_ayer = reporte_de_ventas(ayer, ayer)
+    semana = reporte_de_ventas(hoy - timedelta(days=6), hoy)
+
+    # Más vendidos de la semana, por producto (no por nombre) para poder mostrar su foto.
+    por_producto = {}
+    for pedido, _ in _ventas_del_rango(hoy - timedelta(days=6), hoy):
+        for producto_id, nombre, cantidad, subtotal in _lineas_con_id(pedido):
+            clave = producto_id if producto_id is not None else nombre
+            fila = por_producto.setdefault(clave, {'producto_id': producto_id, 'producto': nombre.removesuffix(' (½)'),
+                                                   'cantidad': 0.0, 'total': 0.0})
+            fila['cantidad'] += cantidad
+            fila['total'] += subtotal
+    top = sorted(por_producto.values(), key=lambda f: (-f['cantidad'], -f['total']))[:TOP_PANEL]
+    ids = [f['producto_id'] for f in top if f['producto_id'] is not None]
+    versiones = {}
+    if ids:
+        for producto in Producto.query.options(selectinload(Producto.imagen)).filter(Producto.id.in_(ids)):
+            versiones[producto.id] = producto.imagen_version
+    top = [{**f, 'cantidad': round(f['cantidad'], 1), 'total': round(f['total'], 2),
+            'imagen_version': versiones.get(f['producto_id'])} for f in top]
+
+    # Horas con más ventas de los últimos 28 días.
+    por_hora = {h: {'hora': h, 'pedidos': 0, 'total': 0.0} for h in range(24)}
+    for pedido, momento in _ventas_del_rango(hoy - timedelta(days=DIAS_HORAS_PICO - 1), hoy):
+        hora = (momento - DESFASE_BOLIVIA).hour
+        por_hora[hora]['pedidos'] += 1
+        por_hora[hora]['total'] += pedido.total
+    por_hora = [{**f, 'total': round(f['total'], 2)} for f in por_hora.values()]
+
+    return {
+        'fecha': hoy.isoformat(),
+        'hoy': _resumen_dia(r_hoy),
+        'ayer': _resumen_dia(r_ayer),
+        'metodos_hoy': r_hoy['por_metodo'],
+        'devuelto_hoy': r_hoy['total_devuelto'],
+        'gastos_hoy': r_hoy['gastos']['total'],
+        'semana': {**_resumen_dia(semana), 'por_dia': semana['por_dia']},
+        'top_productos': top,
+        'por_hora': por_hora,
+        'dias_horas': DIAS_HORAS_PICO,
     }

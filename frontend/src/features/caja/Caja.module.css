@@ -172,6 +172,10 @@
   box-shadow: var(--shadow);
 }
 
+.cobroVentana .cobroCuerpo {
+  padding: 0;
+}
+
 .cobroCab {
   display: flex;
   align-items: center;

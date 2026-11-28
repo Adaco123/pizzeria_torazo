@@ -23,6 +23,11 @@ const BASE_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:5000').repla
 
 const TOKEN_KEY = 'torazo_token'
 
+/** URL completa de una ruta del backend. Sirve para `<img src>` y otros recursos públicos que no pasan por `request`. */
+export function apiUrl(path: string): string {
+  return `${BASE_URL}${path.startsWith('/') ? path : `/${path}`}`
+}
+
 // ---------------------------------------------------------------------------
 // Token
 // ---------------------------------------------------------------------------
@@ -118,6 +123,8 @@ export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   query?: Query
   body?: unknown
+  /** Para subir archivos (multipart). Si se pasa, no se usa `body`. */
+  formData?: FormData
   signal?: AbortSignal
 }
 
@@ -136,8 +143,11 @@ async function send(path: string, options: RequestOptions): Promise<Response> {
   const token = tokenStorage.get()
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
-  let body: string | undefined
-  if (options.body !== undefined) {
+  let body: string | FormData | undefined
+  if (options.formData !== undefined) {
+    // Multipart: el navegador pone el Content-Type con su "boundary"; fijarlo a mano lo rompería.
+    body = options.formData
+  } else if (options.body !== undefined) {
     headers.set('Content-Type', 'application/json')
     body = JSON.stringify(options.body)
   }

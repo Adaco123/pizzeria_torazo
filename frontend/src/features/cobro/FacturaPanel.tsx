@@ -12,6 +12,7 @@ import { estadoDe } from '../pedidos/estados.ts'
 import { crearFactura } from './facturacion.ts'
 import type { EstadoFactura } from './useFactura.ts'
 import styles from './Cobro.module.css'
+import { confirmar } from '../../confirmar/confirmar.ts'
 
 interface Props {
   pedido: Pedido
@@ -56,7 +57,7 @@ export function FacturaPanel({ pedido, usuarioId, esAdmin, clientes, factura: es
 
   async function anular() {
     if (!factura) return
-    if (!window.confirm(`¿Anular la factura ${factura.numero_factura}?`)) return
+    if (!await confirmar({ mensaje: `¿Anular la factura ${factura.numero_factura}?`, titulo: 'Anular factura', confirmar: 'Anular factura' })) return
     setOcupado(true)
     try {
       await facturasApi.anular(factura.id)

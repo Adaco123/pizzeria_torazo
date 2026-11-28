@@ -9,6 +9,7 @@ import { useAccion } from './useAccion.ts'
 import { Acciones, BotonIcono, Cabeza, EstadoPildora, Vacio } from '../admin/ui.tsx'
 import ui from '../admin/Ui.module.css'
 import styles from './Catalogo.module.css'
+import { confirmar } from '../../confirmar/confirmar.ts'
 
 interface Props {
   categorias: Categoria[]
@@ -52,7 +53,7 @@ export function CategoriasTab({ categorias, productos, recargar }: Props) {
   }
 
   async function eliminar(categoria: Categoria) {
-    if (!window.confirm(`¿Eliminar la categoría «${categoria.nombre}»?`)) return
+    if (!await confirmar({ mensaje: `¿Eliminar la categoría «${categoria.nombre}»?`, titulo: 'Eliminar categoría', confirmar: 'Eliminar' })) return
     await ejecutar(
       () => categoriasApi.eliminar(categoria.id),
       'Categoría eliminada',

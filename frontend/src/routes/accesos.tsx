@@ -11,6 +11,7 @@ import { PedidoDetallePage } from '../pages/PedidoDetallePage.tsx'
 import { CuentaPage } from '../pages/CuentaPage.tsx'
 import { PedidosPage } from '../pages/PedidosPage.tsx'
 import { RepartidoresPage } from '../pages/RepartidoresPage.tsx'
+import { PanelDuenoPage } from '../pages/PanelDuenoPage.tsx'
 import { ReportesPage } from '../pages/ReportesPage.tsx'
 import { TurnosPage } from '../pages/TurnosPage.tsx'
 import { UsuariosPage } from '../pages/UsuariosPage.tsx'
@@ -53,6 +54,7 @@ export const ACCESOS: Acceso[] = [
     roles: ['Administrador'],
     Page: AdminPage,
     hijas: [
+      { path: '/admin/panel', Page: PanelDuenoPage },
       { path: '/admin/catalogo', Page: CatalogoPage },
       { path: '/admin/usuarios', Page: UsuariosPage },
       { path: '/admin/repartidores', Page: RepartidoresPage },

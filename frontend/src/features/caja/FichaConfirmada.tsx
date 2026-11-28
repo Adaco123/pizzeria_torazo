@@ -16,7 +16,7 @@ interface Props {
   onNuevo: () => void
 }
 
-/** Lo que el cajero necesita después de cobrar: el número para la fichita y el vuelto. */
+/** Lo que el cajero necesita después de cobrar: el número para la fichita y el vuelto. Va dentro de una `Hoja`. */
 export function FichaConfirmada({ resultado, onNuevo }: Props) {
   const toast = useToast()
   const [descargando, setDescargando] = useState(false)
@@ -35,7 +35,7 @@ export function FichaConfirmada({ resultado, onNuevo }: Props) {
   }
 
   return (
-    <section className={`${base.card} ${styles.confirmada}`} aria-label="Pedido cobrado">
+    <section className={styles.confirmada} aria-label="Pedido cobrado">
       <p className={styles.exito}>Cobrado {formatearMonto(pedido.pagado)}</p>
 
       <div>
@@ -58,7 +58,7 @@ export function FichaConfirmada({ resultado, onNuevo }: Props) {
       </p>
 
       <div className={styles.accionesFicha}>
-        <button className={`${base.primary} ${styles.confirmar}`} type="button" onClick={onNuevo}>
+        <button className={`${base.primary} ${styles.confirmar}`} type="button" autoFocus onClick={onNuevo}>
           <Plus size={18} aria-hidden="true" style={{ verticalAlign: '-3px' }} /> Nuevo pedido
         </button>
         <button className={`${ui.btn} ${ui.secundario}`} type="button" disabled={descargando} onClick={descargarTicket}>

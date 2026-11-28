@@ -7,6 +7,7 @@ import { esAbort, mensajeDeError } from '../../utils/formato.ts'
 import { Acciones, BotonIcono, Cabeza, Vacio } from '../admin/ui.tsx'
 import ui from '../admin/Ui.module.css'
 import styles from '../catalogo/Catalogo.module.css'
+import { confirmar } from '../../confirmar/confirmar.ts'
 
 export function MesasAdmin() {
   const toast = useToast()
@@ -60,7 +61,7 @@ export function MesasAdmin() {
   }
 
   async function eliminar(m: Mesa) {
-    if (!window.confirm(`¿Borrar la mesa ${m.numero}?`)) return
+    if (!await confirmar({ mensaje: `¿Borrar la mesa ${m.numero}?`, titulo: 'Borrar mesa', confirmar: 'Borrar' })) return
     setOcupadoId(m.id)
     try {
       await mesasApi.eliminar(m.id)
