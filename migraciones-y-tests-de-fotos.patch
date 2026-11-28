@@ -1,0 +1,888 @@
+From 626b0e2d997238dcd03fa954ac858ec292555b8d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 28 Nov 2026 17:40:22 -0400
+Subject: [PATCH] Agrega las migraciones y pruebas de las fotos que faltaban en
+ el repositorio
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+.gitignore ignora backend/migrations y backend/tests, así que los parches anteriores
+quedaron sin estos archivos en GitHub. Sin las migraciones, una base nueva o el servidor
+fallarían al pedir las tablas de imágenes (producto, ingrediente y combo).
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Ci1aoYDkK8gncULqSuNCPe
+---
+ .../c4f8a1b92d37_imagenes_de_productos.py     |  32 +++
+ .../d7b3e5f10a42_imagenes_de_ingredientes.py  |  32 +++
+ .../e5a9c2d7b816_imagenes_de_combos.py        |  32 +++
+ backend/tests/test_combo_imagen.py            | 139 ++++++++++
+ backend/tests/test_ingrediente_imagen.py      | 178 +++++++++++++
+ backend/tests/test_panel_dueno.py             | 159 ++++++++++++
+ backend/tests/test_producto_imagen.py         | 239 ++++++++++++++++++
+ 7 files changed, 811 insertions(+)
+ create mode 100644 backend/migrations/versions/c4f8a1b92d37_imagenes_de_productos.py
+ create mode 100644 backend/migrations/versions/d7b3e5f10a42_imagenes_de_ingredientes.py
+ create mode 100644 backend/migrations/versions/e5a9c2d7b816_imagenes_de_combos.py
+ create mode 100644 backend/tests/test_combo_imagen.py
+ create mode 100644 backend/tests/test_ingrediente_imagen.py
+ create mode 100644 backend/tests/test_panel_dueno.py
+ create mode 100644 backend/tests/test_producto_imagen.py
+
+diff --git a/backend/migrations/versions/c4f8a1b92d37_imagenes_de_productos.py b/backend/migrations/versions/c4f8a1b92d37_imagenes_de_productos.py
+new file mode 100644
+index 0000000..81a3a85
+--- /dev/null
++++ b/backend/migrations/versions/c4f8a1b92d37_imagenes_de_productos.py
+@@ -0,0 +1,32 @@
++"""imagenes de productos
++
++Revision ID: c4f8a1b92d37
++Revises: 95ad8ae7cedb
++Create Date: 2026-11-21 19:20:00.000000
++
++"""
++from alembic import op
++import sqlalchemy as sa
++
++
++# revision identifiers, used by Alembic.
++revision = 'c4f8a1b92d37'
++down_revision = '95ad8ae7cedb'
++branch_labels = None
++depends_on = None
++
++
++def upgrade():
++    # La foto va en su propia tabla: la tabla "productos" no cambia.
++    op.create_table('producto_imagenes',
++    sa.Column('producto_id', sa.Integer(), nullable=False),
++    sa.Column('contenido', sa.LargeBinary(), nullable=False),
++    sa.Column('tipo_mime', sa.String(length=50), nullable=False),
++    sa.Column('actualizado', sa.DateTime(), nullable=False),
++    sa.ForeignKeyConstraint(['producto_id'], ['productos.id'], ondelete='CASCADE'),
++    sa.PrimaryKeyConstraint('producto_id')
++    )
++
++
++def downgrade():
++    op.drop_table('producto_imagenes')
+diff --git a/backend/migrations/versions/d7b3e5f10a42_imagenes_de_ingredientes.py b/backend/migrations/versions/d7b3e5f10a42_imagenes_de_ingredientes.py
+new file mode 100644
+index 0000000..412c266
+--- /dev/null
++++ b/backend/migrations/versions/d7b3e5f10a42_imagenes_de_ingredientes.py
+@@ -0,0 +1,32 @@
++"""imagenes de ingredientes
++
++Revision ID: d7b3e5f10a42
++Revises: c4f8a1b92d37
++Create Date: 2026-11-22 13:10:00.000000
++
++"""
++from alembic import op
++import sqlalchemy as sa
++
++
++# revision identifiers, used by Alembic.
++revision = 'd7b3e5f10a42'
++down_revision = 'c4f8a1b92d37'
++branch_labels = None
++depends_on = None
++
++
++def upgrade():
++    # La foto va en su propia tabla: la tabla "ingredientes" no cambia.
++    op.create_table('ingrediente_imagenes',
++    sa.Column('ingrediente_id', sa.Integer(), nullable=False),
++    sa.Column('contenido', sa.LargeBinary(), nullable=False),
++    sa.Column('tipo_mime', sa.String(length=50), nullable=False),
++    sa.Column('actualizado', sa.DateTime(), nullable=False),
++    sa.ForeignKeyConstraint(['ingrediente_id'], ['ingredientes.id'], ondelete='CASCADE'),
++    sa.PrimaryKeyConstraint('ingrediente_id')
++    )
++
++
++def downgrade():
++    op.drop_table('ingrediente_imagenes')
+diff --git a/backend/migrations/versions/e5a9c2d7b816_imagenes_de_combos.py b/backend/migrations/versions/e5a9c2d7b816_imagenes_de_combos.py
+new file mode 100644
+index 0000000..1edae63
+--- /dev/null
++++ b/backend/migrations/versions/e5a9c2d7b816_imagenes_de_combos.py
+@@ -0,0 +1,32 @@
++"""imagenes de combos
++
++Revision ID: e5a9c2d7b816
++Revises: d7b3e5f10a42
++Create Date: 2026-11-25 22:40:00.000000
++
++"""
++from alembic import op
++import sqlalchemy as sa
++
++
++# revision identifiers, used by Alembic.
++revision = 'e5a9c2d7b816'
++down_revision = 'd7b3e5f10a42'
++branch_labels = None
++depends_on = None
++
++
++def upgrade():
++    # La foto va en su propia tabla: la tabla "combos" no cambia.
++    op.create_table('combo_imagenes',
++    sa.Column('combo_id', sa.Integer(), nullable=False),
++    sa.Column('contenido', sa.LargeBinary(), nullable=False),
++    sa.Column('tipo_mime', sa.String(length=50), nullable=False),
++    sa.Column('actualizado', sa.DateTime(), nullable=False),
++    sa.ForeignKeyConstraint(['combo_id'], ['combos.id'], ondelete='CASCADE'),
++    sa.PrimaryKeyConstraint('combo_id')
++    )
++
++
++def downgrade():
++    op.drop_table('combo_imagenes')
+diff --git a/backend/tests/test_combo_imagen.py b/backend/tests/test_combo_imagen.py
+new file mode 100644
+index 0000000..0bf16d1
+--- /dev/null
++++ b/backend/tests/test_combo_imagen.py
+@@ -0,0 +1,139 @@
++"""Fotos de combos: subir, ver, reemplazar y quitar (SQLite en memoria, sin PostgreSQL)."""
++import io
++import time
++
++import pytest
++from PIL import Image
++from sqlalchemy import inspect
++
++from app.combos.models import Combo, ComboImagen, ComboProducto
++from app.db import db
++from app.productos import imagenes
++
++# Los fixtures (app, client, admin, cajero) y los ayudantes se comparten con las pruebas de productos.
++from test_producto_imagen import _archivo, _imagen, admin, app, cajero, client  # noqa: F401
++
++
++@pytest.fixture(autouse=True)
++def combo(app):
++    """Combo 1 «Familiar» con la pizza 1."""
++    with app.app_context():
++        db.session.add(Combo('Familiar', 120))
++        db.session.commit()
++        db.session.add(ComboProducto(1, 1, 1))
++        db.session.commit()
++
++
++def _subir(client, headers, contenido=None, combo_id=1, nombre='foto.jpg'):
++    contenido = _imagen() if contenido is None else contenido
++    return client.put(
++        f'/api/v1.0/combos/{combo_id}/imagen',
++        data=_archivo(contenido, nombre),
++        headers=headers,
++        content_type='multipart/form-data',
++    )
++
++
++def test_admin_sube_foto_y_cualquiera_la_ve_reducida_en_webp(client, admin):
++    respuesta = _subir(client, admin)
++    assert respuesta.status_code == 200
++    assert respuesta.get_json()['imagen_version'] is not None
++
++    foto = client.get('/api/v1.0/combos/1/imagen')   # sin token: un <img> no puede enviarlo
++    assert foto.status_code == 200
++    assert foto.mimetype == 'image/webp'
++    guardada = Image.open(io.BytesIO(foto.data))
++    assert guardada.format == 'WEBP' and guardada.size == (800, 600)
++
++
++def test_el_combo_sin_foto_responde_404_y_version_nula(client, admin):
++    assert client.get('/api/v1.0/combos/1/imagen').status_code == 404
++    assert client.get('/api/v1.0/combos/1', headers=admin).get_json()['imagen_version'] is None
++
++
++def test_reemplazar_la_foto_cambia_la_version(client, admin):
++    primera = _subir(client, admin).get_json()['imagen_version']
++    time.sleep(0.01)
++    segunda = _subir(client, admin, _imagen(color=(10, 10, 200))).get_json()['imagen_version']
++    assert segunda != primera
++
++
++def test_etag_permite_respuesta_304(client, admin):
++    _subir(client, admin)
++    primera = client.get('/api/v1.0/combos/1/imagen')
++    repetida = client.get('/api/v1.0/combos/1/imagen', headers={'If-None-Match': primera.headers['ETag']})
++    assert repetida.status_code == 304
++
++
++def test_listado_trae_la_version_pero_no_los_bytes(app, client, admin):
++    _subir(client, admin)
++    lista = client.get('/api/v1.0/combos/', headers=admin).get_json()
++    assert lista[0]['imagen_version'] is not None and 'contenido' not in lista[0]
++    with app.app_context():
++        assert 'contenido' in inspect(Combo.query.get(1).imagen).unloaded   # diferido: no se cargó
++
++
++def test_cambiar_el_precio_conserva_la_foto(client, admin):
++    version = _subir(client, admin).get_json()['imagen_version']
++    respuesta = client.put('/api/v1.0/combos/1', json={'precio': 99, 'imagen_version': 1}, headers=admin)
++    assert respuesta.status_code == 200
++    assert respuesta.get_json()['precio'] == 99 and respuesta.get_json()['imagen_version'] == version
++
++
++def test_sin_token_no_se_puede_subir_ni_quitar(client):
++    assert _subir(client, {}).status_code == 401
++    assert client.delete('/api/v1.0/combos/1/imagen').status_code == 401
++
++
++def test_un_cajero_no_puede_subir_ni_quitar(client, admin, cajero):
++    assert _subir(client, cajero).status_code == 403
++    _subir(client, admin)
++    assert client.delete('/api/v1.0/combos/1/imagen', headers=cajero).status_code == 403
++    assert client.get('/api/v1.0/combos/1/imagen').status_code == 200
++
++
++def test_falta_el_campo_imagen(client, admin):
++    respuesta = client.put('/api/v1.0/combos/1/imagen', data={}, headers=admin, content_type='multipart/form-data')
++    assert respuesta.status_code == 400
++
++
++@pytest.mark.parametrize('contenido', [
++    b'',
++    b'esto no es una imagen, aunque se llame foto.png',
++    _imagen(formato='GIF', tamano=(50, 50)),
++    b'\x89PNG\r\n\x1a\n' + b'basura',
++])
++def test_archivos_que_no_sirven_dan_400_y_no_guardan_nada(app, client, admin, contenido):
++    respuesta = _subir(client, admin, contenido, nombre='foto.png')
++    assert respuesta.status_code == 400 and 'error' in respuesta.get_json()
++    with app.app_context():
++        assert ComboImagen.query.count() == 0
++
++
++def test_imagen_de_mas_de_5mb_se_rechaza(client, admin):
++    assert _subir(client, admin, b'x' * (imagenes.MAX_BYTES + 10)).status_code == 400
++    assert _subir(client, admin, b'x' * (imagenes.MAX_BYTES + 500_000)).status_code == 413
++
++
++def test_subir_a_un_combo_que_no_existe_da_404(client, admin):
++    assert _subir(client, admin, combo_id=999).status_code == 404
++
++
++def test_quitar_la_foto(client, admin):
++    _subir(client, admin)
++    assert client.delete('/api/v1.0/combos/1/imagen', headers=admin).status_code == 204
++    assert client.get('/api/v1.0/combos/1/imagen').status_code == 404
++    assert client.delete('/api/v1.0/combos/1/imagen', headers=admin).status_code == 204   # otra vez: no es error
++
++
++def test_eliminar_el_combo_elimina_su_foto(app, client, admin):
++    _subir(client, admin)
++    assert client.delete('/api/v1.0/combos/1', headers=admin).status_code == 204
++    with app.app_context():
++        assert ComboImagen.query.count() == 0
++
++
++def test_la_foto_de_un_combo_no_se_mezcla_con_la_de_un_producto(client, admin):
++    """Combo 1 y producto 1 comparten número: cada uno tiene su propia tabla."""
++    _subir(client, admin)
++    assert client.get('/api/v1.0/productos/1/imagen').status_code == 404
+diff --git a/backend/tests/test_ingrediente_imagen.py b/backend/tests/test_ingrediente_imagen.py
+new file mode 100644
+index 0000000..2b8aacb
+--- /dev/null
++++ b/backend/tests/test_ingrediente_imagen.py
+@@ -0,0 +1,178 @@
++"""Fotos de ingredientes: subir, ver, reemplazar y quitar (SQLite en memoria, sin PostgreSQL).
++
++Reutiliza la base y los usuarios de prueba de test_producto_imagen.py (producto 1 «Hawaiana»,
++un administrador y un cajero); aquí solo se agrega el ingrediente.
++"""
++import io
++import time
++
++import pytest
++from PIL import Image
++from sqlalchemy import inspect
++
++from app.db import db
++from app.ingredientes.models import Ingrediente, IngredienteImagen, ProductoIngrediente
++from app.productos import imagenes
++
++# Los fixtures (app, client, admin, cajero) y los ayudantes se comparten con las pruebas de productos.
++from test_producto_imagen import _archivo, _imagen, admin, app, cajero, client  # noqa: F401
++
++
++@pytest.fixture(autouse=True)
++def ingrediente(app):
++    """Ingrediente 1 «Piña», asignado a la pizza 1."""
++    with app.app_context():
++        db.session.add(Ingrediente('Piña', 5))
++        db.session.commit()
++        db.session.add(ProductoIngrediente(1, 1))
++        db.session.commit()
++
++
++def _subir(client, headers, contenido=None, ingrediente_id=1, nombre='foto.jpg'):
++    contenido = _imagen() if contenido is None else contenido
++    return client.put(
++        f'/api/v1.0/ingredientes/{ingrediente_id}/imagen',
++        data=_archivo(contenido, nombre),
++        headers=headers,
++        content_type='multipart/form-data',
++    )
++
++
++# --------------------------------------------------------------------------- subir y ver
++def test_admin_sube_foto_y_cualquiera_la_ve_reducida_en_webp(client, admin):
++    respuesta = _subir(client, admin)
++    assert respuesta.status_code == 200
++    assert respuesta.get_json()['imagen_version'] is not None
++
++    # El GET no pide token: un <img> no puede enviarlo.
++    foto = client.get('/api/v1.0/ingredientes/1/imagen')
++    assert foto.status_code == 200
++    assert foto.mimetype == 'image/webp'
++    guardada = Image.open(io.BytesIO(foto.data))
++    assert guardada.format == 'WEBP'
++    assert guardada.size == (800, 600)  # conserva la proporción 4:3
++
++
++def test_el_ingrediente_sin_foto_responde_404_y_version_nula(client, admin):
++    assert client.get('/api/v1.0/ingredientes/1/imagen').status_code == 404
++    ingrediente = client.get('/api/v1.0/ingredientes/1', headers=admin).get_json()
++    assert ingrediente['imagen_version'] is None
++
++
++def test_reemplazar_la_foto_cambia_la_version(client, admin):
++    primera = _subir(client, admin).get_json()['imagen_version']
++    time.sleep(0.01)
++    segunda = _subir(client, admin, _imagen(color=(10, 10, 200))).get_json()['imagen_version']
++    assert segunda != primera
++
++
++def test_etag_permite_respuesta_304(client, admin):
++    _subir(client, admin)
++    primera = client.get('/api/v1.0/ingredientes/1/imagen')
++    repetida = client.get(
++        '/api/v1.0/ingredientes/1/imagen', headers={'If-None-Match': primera.headers['ETag']}
++    )
++    assert repetida.status_code == 304
++
++
++def test_listado_trae_la_version_pero_no_los_bytes(app, client, admin):
++    _subir(client, admin)
++    lista = client.get('/api/v1.0/ingredientes/', headers=admin).get_json()
++    assert lista[0]['imagen_version'] is not None
++    assert 'contenido' not in lista[0]
++
++    with app.app_context():
++        imagen = Ingrediente.query.get(1).imagen
++        assert 'contenido' in inspect(imagen).unloaded  # diferido: no se cargó
++
++
++def test_los_ingredientes_de_una_pizza_traen_la_version_de_su_foto(client, admin):
++    """Es lo que usa la caja para mostrar los ingredientes de cada pizza."""
++    _subir(client, admin)
++    filas = client.get('/api/v1.0/productos/1/ingredientes', headers=admin).get_json()
++    assert filas[0]['ingrediente']['nombre'] == 'Piña'
++    assert filas[0]['ingrediente']['imagen_version'] is not None
++
++
++def test_editar_el_ingrediente_conserva_la_foto(client, admin):
++    version = _subir(client, admin).get_json()['imagen_version']
++    respuesta = client.put('/api/v1.0/ingredientes/1', json={'nombre': 'Piña XL'}, headers=admin)
++    assert respuesta.status_code == 200
++    assert respuesta.get_json()['nombre'] == 'Piña XL'
++    assert respuesta.get_json()['imagen_version'] == version
++
++
++def test_la_version_no_se_puede_cambiar_editando_el_ingrediente(client, admin):
++    version = _subir(client, admin).get_json()['imagen_version']
++    client.put('/api/v1.0/ingredientes/1', json={'nombre': 'Piña', 'imagen_version': 1}, headers=admin)
++    ingrediente = client.get('/api/v1.0/ingredientes/1', headers=admin).get_json()
++    assert ingrediente['imagen_version'] == version
++
++
++# --------------------------------------------------------------------------- permisos
++def test_sin_token_no_se_puede_subir_ni_quitar(client):
++    assert _subir(client, {}).status_code == 401
++    assert client.delete('/api/v1.0/ingredientes/1/imagen').status_code == 401
++
++
++def test_un_cajero_no_puede_subir_ni_quitar(client, admin, cajero):
++    assert _subir(client, cajero).status_code == 403
++    _subir(client, admin)
++    assert client.delete('/api/v1.0/ingredientes/1/imagen', headers=cajero).status_code == 403
++    assert client.get('/api/v1.0/ingredientes/1/imagen').status_code == 200  # sigue ahí
++
++
++# --------------------------------------------------------------------------- archivos inválidos
++def test_falta_el_campo_imagen(client, admin):
++    respuesta = client.put(
++        '/api/v1.0/ingredientes/1/imagen', data={}, headers=admin, content_type='multipart/form-data'
++    )
++    assert respuesta.status_code == 400
++
++
++@pytest.mark.parametrize('contenido', [
++    b'',
++    b'esto no es una imagen, aunque se llame foto.png',
++    _imagen(formato='GIF', tamano=(50, 50)),   # un formato que no aceptamos
++    b'\x89PNG\r\n\x1a\n' + b'basura',          # cabecera válida, cuerpo roto
++])
++def test_archivos_que_no_sirven_dan_400_y_no_guardan_nada(app, client, admin, contenido):
++    respuesta = _subir(client, admin, contenido, nombre='foto.png')
++    assert respuesta.status_code == 400
++    assert 'error' in respuesta.get_json()
++    with app.app_context():
++        assert IngredienteImagen.query.count() == 0
++
++
++def test_imagen_de_mas_de_5mb_se_rechaza(client, admin):
++    assert _subir(client, admin, b'x' * (imagenes.MAX_BYTES + 10)).status_code == 400
++    assert _subir(client, admin, b'x' * (imagenes.MAX_BYTES + 500_000)).status_code == 413
++
++
++def test_subir_a_un_ingrediente_que_no_existe_da_404(client, admin):
++    assert _subir(client, admin, ingrediente_id=999).status_code == 404
++
++
++# --------------------------------------------------------------------------- quitar
++def test_quitar_la_foto(client, admin):
++    _subir(client, admin)
++    assert client.delete('/api/v1.0/ingredientes/1/imagen', headers=admin).status_code == 204
++    assert client.get('/api/v1.0/ingredientes/1/imagen').status_code == 404
++    # Quitar otra vez no es un error.
++    assert client.delete('/api/v1.0/ingredientes/1/imagen', headers=admin).status_code == 204
++
++
++def test_eliminar_el_ingrediente_elimina_su_foto(app, client, admin):
++    with app.app_context():  # sin pizzas que lo usen, para poder borrarlo
++        ProductoIngrediente.query.delete()
++        db.session.commit()
++    _subir(client, admin)
++    assert client.delete('/api/v1.0/ingredientes/1', headers=admin).status_code == 204
++    with app.app_context():
++        assert IngredienteImagen.query.count() == 0
++
++
++def test_la_foto_de_un_ingrediente_no_se_mezcla_con_la_de_un_producto(client, admin):
++    """Ingrediente 1 y producto 1 comparten número: cada uno tiene su propia tabla."""
++    _subir(client, admin)
++    assert client.get('/api/v1.0/productos/1/imagen').status_code == 404
+diff --git a/backend/tests/test_panel_dueno.py b/backend/tests/test_panel_dueno.py
+new file mode 100644
+index 0000000..0ad8355
+--- /dev/null
++++ b/backend/tests/test_panel_dueno.py
+@@ -0,0 +1,159 @@
++"""Panel del dueño: hoy contra ayer, más vendidos con foto y horas pico (SQLite en memoria).
++
++Los días son en horario de Bolivia (UTC-4): una venta a las 23:30 de Bolivia ya es del día siguiente en UTC.
++"""
++from datetime import date, datetime, timedelta
++
++import pytest
++
++from app.clientes.models import Cliente
++from app.db import db
++from app.pagos.models import MetodoPago, Pago
++from app.pedidos.models import DetalleMitad, DetallePedido, EstadoPedido, Pedido, TipoEntrega
++from app.pedidos.servicio import ESTADOS_PEDIDO
++from app.productos.models import Producto, ProductoImagen
++from app.reportes.calculos import panel_del_dueno
++from app.turnos.models import Turno
++
++# Los fixtures (app, client, admin, cajero) vienen de las pruebas de fotos de productos.
++from test_producto_imagen import admin, app, cajero, client  # noqa: F401
++
++HOY = date(2026, 11, 25)
++
++
++@pytest.fixture(autouse=True)
++def base(app):
++    """Estados, tipo de entrega, método de pago, turno, el cliente «mostrador» y dos pizzas más."""
++    with app.app_context():
++        db.session.add_all([EstadoPedido(n) for n in ESTADOS_PEDIDO])
++        db.session.add_all([TipoEntrega('Local'), MetodoPago('Efectivo'), MetodoPago('QR')])
++        db.session.add_all([Cliente('Mostrador'), Producto('Pepperoni', 0, 1), Producto('Margarita', 0, 1)])
++        db.session.commit()
++        db.session.add(Turno(1))
++        db.session.commit()
++
++
++def _bolivia(hora, minuto=0, dias_atras=0):
++    """Momento en UTC de una hora de reloj de Bolivia."""
++    return datetime.combine(HOY - timedelta(days=dias_atras), datetime.min.time()) + timedelta(hours=hora + 4, minutes=minuto)
++
++
++def _venta(producto_id, cantidad, precio, cuando, metodo=1, estado='entregado'):
++    pedido = Pedido(1, 1, 1)
++    pedido.estado_id = [e.nombre for e in EstadoPedido.query.order_by(EstadoPedido.id)].index(estado) + 1
++    db.session.add(pedido)
++    db.session.flush()
++    db.session.add(DetallePedido(pedido.id, cantidad, precio, producto_id=producto_id))
++    db.session.flush()
++    pedido.calcular_total()
++    pago = Pago(pedido.id, metodo, pedido.total, 1)
++    pago.fecha = cuando
++    db.session.add(pago)
++    db.session.commit()
++    return pedido
++
++
++def _panel(app):
++    with app.app_context():
++        return panel_del_dueno(HOY)
++
++
++def test_hoy_y_ayer_se_separan_por_dia_de_bolivia(app):
++    with app.app_context():
++        _venta(1, 1, 50, _bolivia(13))
++        _venta(2, 2, 40, _bolivia(20))
++        _venta(1, 1, 30, _bolivia(23, 30, dias_atras=1))   # 23:30 de ayer en Bolivia = madrugada de hoy en UTC
++    panel = _panel(app)
++    assert panel['hoy'] == {'total': 130.0, 'pedidos': 2, 'ticket_promedio': 65.0}
++    assert panel['ayer'] == {'total': 30.0, 'pedidos': 1, 'ticket_promedio': 30.0}
++
++
++def test_sin_ventas_todo_en_cero(app):
++    panel = _panel(app)
++    assert panel['hoy'] == {'total': 0.0, 'pedidos': 0, 'ticket_promedio': 0.0}
++    assert panel['top_productos'] == []
++    assert len(panel['por_hora']) == 24 and sum(h['pedidos'] for h in panel['por_hora']) == 0
++    assert len(panel['semana']['por_dia']) == 7
++
++
++def test_un_pedido_cancelado_no_cuenta_como_venta(app):
++    with app.app_context():
++        _venta(1, 1, 50, _bolivia(12))
++        _venta(1, 1, 70, _bolivia(13), estado='cancelado')
++    assert _panel(app)['hoy']['total'] == 50.0
++
++
++def test_los_mas_vendidos_van_por_cantidad_y_traen_la_version_de_la_foto(app):
++    with app.app_context():
++        _venta(1, 1, 50, _bolivia(12))                 # Hawaiana x1
++        _venta(2, 3, 40, _bolivia(13))                 # Pepperoni x3
++        _venta(2, 1, 40, _bolivia(14, dias_atras=2))   # Pepperoni x1 (hace 2 días, dentro de la semana)
++        _venta(3, 1, 45, _bolivia(15, dias_atras=9))   # Margarita: fuera de la semana
++        db.session.add(ProductoImagen(producto_id=2, contenido=b'x', tipo_mime='image/webp',
++                                      actualizado=datetime(2026, 11, 1)))
++        db.session.commit()
++    top = _panel(app)['top_productos']
++    assert [f['producto'] for f in top] == ['Pepperoni', 'Hawaiana']
++    assert top[0]['cantidad'] == 4 and top[0]['total'] == 160.0
++    assert top[0]['imagen_version'] is not None
++    assert top[1]['imagen_version'] is None
++
++
++def test_mitad_y_mitad_cuenta_media_pizza_de_cada_sabor(app):
++    with app.app_context():
++        pedido = Pedido(1, 1, 1)
++        pedido.estado_id = 5
++        db.session.add(pedido)
++        db.session.flush()
++        detalle = DetallePedido(pedido.id, 2, 80, is_mitad=True)
++        db.session.add(detalle)
++        db.session.flush()
++        db.session.add_all([DetalleMitad(detalle.id, 1, 1), DetalleMitad(detalle.id, 2, 2)])
++        db.session.flush()
++        pedido.calcular_total()
++        pago = Pago(pedido.id, 1, pedido.total, 1)
++        pago.fecha = _bolivia(12)
++        db.session.add(pago)
++        db.session.commit()
++    top = {f['producto']: f for f in _panel(app)['top_productos']}
++    assert top['Hawaiana']['cantidad'] == 1.0 and top['Pepperoni']['cantidad'] == 1.0
++    assert top['Hawaiana']['producto_id'] == 1
++
++
++def test_horas_pico_en_hora_de_bolivia(app):
++    with app.app_context():
++        _venta(1, 1, 50, _bolivia(20, 10))
++        _venta(1, 1, 50, _bolivia(20, 50, dias_atras=3))
++        _venta(1, 1, 30, _bolivia(13))
++        _venta(1, 1, 99, _bolivia(20, dias_atras=40))     # fuera de los 28 días
++    horas = {h['hora']: h for h in _panel(app)['por_hora']}
++    assert horas[20]['pedidos'] == 2 and horas[20]['total'] == 100.0
++    assert horas[13]['pedidos'] == 1
++    assert horas[0]['pedidos'] == 0
++
++
++def test_metodos_de_pago_de_hoy(app):
++    with app.app_context():
++        _venta(1, 1, 50, _bolivia(12), metodo=1)
++        _venta(1, 1, 30, _bolivia(13), metodo=2)
++    metodos = {m['metodo']: m['total'] for m in _panel(app)['metodos_hoy']}
++    assert metodos == {'Efectivo': 50.0, 'QR': 30.0}
++
++
++# --------------------------------------------------------------------------- permisos
++def test_solo_el_administrador_ve_el_panel(client, admin, cajero):
++    assert client.get('/api/v1.0/reportes/panel').status_code == 401
++    assert client.get('/api/v1.0/reportes/panel', headers=cajero).status_code == 403
++    respuesta = client.get('/api/v1.0/reportes/panel', headers=admin)
++    assert respuesta.status_code == 200
++    assert set(respuesta.get_json()) >= {'hoy', 'ayer', 'top_productos', 'por_hora', 'semana'}
++
++
++def test_el_reporte_de_ventas_de_siempre_sigue_igual(app):
++    """El panel comparte con el reporte la forma de leer los productos de un pedido."""
++    from app.reportes.calculos import reporte_de_ventas
++    with app.app_context():
++        _venta(2, 3, 40, _bolivia(13))
++        reporte = reporte_de_ventas(HOY, HOY)
++    assert reporte['total_vendido'] == 120.0
++    assert reporte['por_producto'] == [{'producto': 'Pepperoni', 'cantidad': 3, 'total': 120.0}]
+diff --git a/backend/tests/test_producto_imagen.py b/backend/tests/test_producto_imagen.py
+new file mode 100644
+index 0000000..5543b82
+--- /dev/null
++++ b/backend/tests/test_producto_imagen.py
+@@ -0,0 +1,239 @@
++"""Fotos de productos: subir, ver, reemplazar y quitar (SQLite en memoria, sin PostgreSQL)."""
++import io
++import time
++
++import pytest
++from flask_jwt_extended import create_access_token
++from PIL import Image
++from sqlalchemy import inspect
++
++import config.default as default_config
++from app import create_app
++from app.db import db
++from app.productos import imagenes
++from app.productos.models import Categoria, Producto, ProductoImagen
++from app.users.models import ROL_ADMINISTRADOR, ROL_CAJERO, Role, Usuario
++
++
++class ConfigPrueba:
++    """La configuración normal, pero con una base SQLite en memoria."""
++
++
++for _nombre in dir(default_config):
++    if _nombre.isupper():
++        setattr(ConfigPrueba, _nombre, getattr(default_config, _nombre))
++ConfigPrueba.SQLALCHEMY_DATABASE_URI = 'sqlite://'
++ConfigPrueba.TESTING = True
++
++
++def _imagen(tamano=(1600, 1200), formato='JPEG', modo='RGB', color=(200, 40, 40), **opciones):
++    buffer = io.BytesIO()
++    Image.new(modo, tamano, color).save(buffer, format=formato, **opciones)
++    return buffer.getvalue()
++
++
++def _archivo(contenido, nombre='foto.jpg'):
++    return {'imagen': (io.BytesIO(contenido), nombre)}
++
++
++@pytest.fixture
++def app():
++    app = create_app(ConfigPrueba)
++    with app.app_context():
++        db.create_all()
++        admin_rol, cajero_rol = Role(ROL_ADMINISTRADOR), Role(ROL_CAJERO)
++        db.session.add_all([admin_rol, cajero_rol, Categoria('pizzas')])
++        db.session.commit()
++        db.session.add_all([
++            Usuario('Ana', 'ana@torazo.test', 'clave-segura-1', admin_rol.id, '1111'),
++            Usuario('Beto', 'beto@torazo.test', 'clave-segura-2', cajero_rol.id, '2222'),
++        ])
++        db.session.add(Producto('Hawaiana', 0, 1))
++        db.session.commit()
++        yield app
++        db.session.remove()
++        db.drop_all()
++
++
++@pytest.fixture
++def client(app):
++    return app.test_client()
++
++
++def _headers(app, correo):
++    with app.app_context():
++        usuario = Usuario.get_by_email(correo)
++        return {'Authorization': f'Bearer {create_access_token(identity=str(usuario.id))}'}
++
++
++@pytest.fixture
++def admin(app):
++    return _headers(app, 'ana@torazo.test')
++
++
++@pytest.fixture
++def cajero(app):
++    return _headers(app, 'beto@torazo.test')
++
++
++def _subir(client, headers, contenido=None, producto_id=1, nombre='foto.jpg'):
++    contenido = _imagen() if contenido is None else contenido
++    return client.put(
++        f'/api/v1.0/productos/{producto_id}/imagen',
++        data=_archivo(contenido, nombre),
++        headers=headers,
++        content_type='multipart/form-data',
++    )
++
++
++# --------------------------------------------------------------------------- subir y ver
++def test_admin_sube_foto_y_cualquiera_la_ve_reducida_en_webp(client, admin):
++    respuesta = _subir(client, admin)
++    assert respuesta.status_code == 200
++    assert respuesta.get_json()['imagen_version'] is not None
++
++    # El GET no pide token: un <img> no puede enviarlo.
++    foto = client.get('/api/v1.0/productos/1/imagen')
++    assert foto.status_code == 200
++    assert foto.mimetype == 'image/webp'
++    guardada = Image.open(io.BytesIO(foto.data))
++    assert guardada.format == 'WEBP'
++    assert max(guardada.size) == imagenes.LADO_MAXIMO
++    assert guardada.size == (800, 600)  # conserva la proporción 4:3
++
++
++def test_el_producto_sin_foto_responde_404_y_version_nula(client, admin):
++    assert client.get('/api/v1.0/productos/1/imagen').status_code == 404
++    producto = client.get('/api/v1.0/productos/1', headers=admin).get_json()
++    assert producto['imagen_version'] is None
++
++
++def test_reemplazar_la_foto_cambia_la_version(client, admin):
++    primera = _subir(client, admin).get_json()['imagen_version']
++    time.sleep(0.01)
++    segunda = _subir(client, admin, _imagen(color=(10, 10, 200))).get_json()['imagen_version']
++    assert segunda != primera
++
++
++def test_etag_permite_respuesta_304(client, admin):
++    _subir(client, admin)
++    primera = client.get('/api/v1.0/productos/1/imagen')
++    repetida = client.get(
++        '/api/v1.0/productos/1/imagen', headers={'If-None-Match': primera.headers['ETag']}
++    )
++    assert repetida.status_code == 304
++
++
++def test_listado_trae_la_version_pero_no_los_bytes(app, client, admin):
++    _subir(client, admin)
++    lista = client.get('/api/v1.0/productos/', headers=admin).get_json()
++    assert lista[0]['imagen_version'] is not None
++    assert 'contenido' not in lista[0]
++
++    with app.app_context():
++        imagen = Producto.query.get(1).imagen
++        assert 'contenido' in inspect(imagen).unloaded  # diferido: no se cargó
++
++
++def test_editar_el_producto_ignora_imagen_version_si_viene_en_el_cuerpo(client, admin):
++    _subir(client, admin)
++    version = client.get('/api/v1.0/productos/1', headers=admin).get_json()['imagen_version']
++    respuesta = client.put(
++        '/api/v1.0/productos/1', json={'nombre': 'Hawaiana XL', 'imagen_version': 1}, headers=admin
++    )
++    assert respuesta.status_code == 200
++    # El nombre cambió; la versión de la foto no se puede tocar desde aquí.
++    assert respuesta.get_json()['nombre'] == 'Hawaiana XL'
++    assert respuesta.get_json()['imagen_version'] == version
++
++
++# --------------------------------------------------------------------------- permisos
++def test_sin_token_no_se_puede_subir_ni_quitar(client):
++    assert _subir(client, {}).status_code == 401
++    assert client.delete('/api/v1.0/productos/1/imagen').status_code == 401
++
++
++def test_un_cajero_no_puede_subir_ni_quitar(client, admin, cajero):
++    assert _subir(client, cajero).status_code == 403
++    _subir(client, admin)
++    assert client.delete('/api/v1.0/productos/1/imagen', headers=cajero).status_code == 403
++    assert client.get('/api/v1.0/productos/1/imagen').status_code == 200  # sigue ahí
++
++
++# --------------------------------------------------------------------------- archivos inválidos
++def test_falta_el_campo_imagen(client, admin):
++    respuesta = client.put(
++        '/api/v1.0/productos/1/imagen', data={}, headers=admin, content_type='multipart/form-data'
++    )
++    assert respuesta.status_code == 400
++
++
++@pytest.mark.parametrize('contenido', [
++    b'',
++    b'esto no es una imagen, aunque se llame foto.png',
++    _imagen(formato='GIF', tamano=(50, 50)),   # un formato que no aceptamos
++    b'\x89PNG\r\n\x1a\n' + b'basura',          # cabecera válida, cuerpo roto
++])
++def test_archivos_que_no_sirven_dan_400_y_no_guardan_nada(app, client, admin, contenido):
++    respuesta = _subir(client, admin, contenido, nombre='foto.png')
++    assert respuesta.status_code == 400
++    assert 'error' in respuesta.get_json()
++    with app.app_context():
++        assert ProductoImagen.query.count() == 0
++
++
++def test_imagen_de_mas_de_5mb_se_rechaza(client, admin):
++    justo_encima = _subir(client, admin, b'x' * (imagenes.MAX_BYTES + 10))
++    assert justo_encima.status_code == 400
++    enorme = _subir(client, admin, b'x' * (imagenes.MAX_BYTES + 500_000))
++    assert enorme.status_code == 413
++
++
++def test_subir_a_un_producto_que_no_existe_da_404(client, admin):
++    assert _subir(client, admin, producto_id=999).status_code == 404
++
++
++# --------------------------------------------------------------------------- quitar
++def test_quitar_la_foto(client, admin):
++    _subir(client, admin)
++    assert client.delete('/api/v1.0/productos/1/imagen', headers=admin).status_code == 204
++    assert client.get('/api/v1.0/productos/1/imagen').status_code == 404
++    # Quitar otra vez no es un error.
++    assert client.delete('/api/v1.0/productos/1/imagen', headers=admin).status_code == 204
++
++
++def test_eliminar_el_producto_elimina_su_foto(app, client, admin):
++    _subir(client, admin)
++    assert client.delete('/api/v1.0/productos/1', headers=admin).status_code == 204
++    with app.app_context():
++        assert ProductoImagen.query.count() == 0
++
++
++# --------------------------------------------------------------------------- procesado
++def test_corrige_la_rotacion_que_guarda_el_celular():
++    original = Image.new('RGB', (400, 200), (255, 0, 0))
++    exif = original.getexif()
++    exif[0x0112] = 6  # "girar 90° para verla derecha"
++    buffer = io.BytesIO()
++    original.save(buffer, format='JPEG', exif=exif)
++
++    resultado = Image.open(io.BytesIO(imagenes.procesar(buffer.getvalue())))
++    assert resultado.size == (200, 400)
++
++
++def test_png_transparente_queda_sobre_fondo_blanco():
++    transparente = _imagen(tamano=(40, 40), formato='PNG', modo='RGBA', color=(0, 0, 0, 0))
++    resultado = Image.open(io.BytesIO(imagenes.procesar(transparente))).convert('RGB')
++    r, g, b = resultado.getpixel((20, 20))
++    assert min(r, g, b) >= 250
++
++
++def test_una_foto_chica_no_se_agranda():
++    resultado = Image.open(io.BytesIO(imagenes.procesar(_imagen(tamano=(300, 200)))))
++    assert resultado.size == (300, 200)
++
++
++def test_rechaza_imagenes_con_demasiados_pixeles(monkeypatch):
++    monkeypatch.setattr(imagenes, 'MAX_PIXELES', 100)
++    with pytest.raises(imagenes.ImagenInvalida):
++        imagenes.procesar(_imagen(tamano=(50, 50)))
+-- 
+2.43.0
+

@@ -8,35 +8,17 @@
 }
 
 .marca {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 14px;
-  padding: 48px;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+  /* Página de marca del manual de El Torazo: fondo rojo con el patrón y el logo al centro. */
+  background: var(--color-primary) url('../assets/login-fondo.webp') center / cover no-repeat;
 }
 
-.logo {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border-radius: 18px;
-  background: var(--color-on-primary);
-  color: var(--color-primary);
-}
-
-.marca h1 {
-  margin: 0;
-  font-size: 38px;
-  color: var(--color-on-primary);
-}
-
-.marca p {
-  max-width: 34ch;
-  margin: 0;
-  opacity: 0.9;
+.soloLector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .form {
@@ -166,10 +148,6 @@
   }
 
   .marca {
-    padding: 28px 24px;
-  }
-
-  .marca h1 {
-    font-size: 28px;
+    min-height: clamp(190px, 34svh, 300px);
   }
 }

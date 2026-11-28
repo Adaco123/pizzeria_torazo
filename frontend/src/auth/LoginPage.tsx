@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Lock, Mail, Pizza, TriangleAlert } from 'lucide-react'
+import { Eye, EyeOff, Lock, Mail, TriangleAlert } from 'lucide-react'
 import { useState, type SubmitEvent } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { isApiError } from '../api.ts'
@@ -47,12 +47,9 @@ export function LoginPage() {
 
   return (
     <main className={styles.root}>
-      <div className={styles.marca}>
-        <span className={styles.logo}>
-          <Pizza size={34} aria-hidden="true" />
-        </span>
-        <h1>Pizzería Torazo</h1>
-        <p>Pedidos, mesas, cocina y caja en un solo lugar.</p>
+      {/* La imagen de marca ya trae el logo y el lema; el título queda solo para lectores de pantalla. */}
+      <div className={styles.marca} role="img" aria-label="El Torazo Pizzería: pizzas a la leña y piedra">
+        <h1 className={styles.soloLector}>Pizzería Torazo</h1>
       </div>
 
       <form className={styles.form} onSubmit={handleSubmit}>
